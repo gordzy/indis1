@@ -118,14 +118,17 @@ public abstract class LivingEntityRendererMixin {
 		float step = 8f * cfg.spacing;
 		float widthPx = (perRow - 1) * step + 9;
 
-		for (int i = 0; i < total; i++) {
+		// Each heart gets its own draw order (outline, then fill) so overlapping hearts never fight
+		// over which is in front. That fighting was the flicker. Hearts drawn later end up on top.
+		for (int k = 0; k < total; k++) {
+			int i = cfg.leftOnTop ? total - 1 - k : k;
 			int col = i % perRowCfg;
 			int row = i / perRowCfg;
 			final float x0 = -widthPx / 2.0f + col * step;
 			final float y0 = -(row * 10) - 9;
+			int order = 2 + k * 2;
 
-			// Outlines first, fills on a later order so they always draw on top.
-			collector.submitCustomGeometry(poseStack, RenderTypes.text(HEART_CONTAINER), (pose, buf) ->
+			collector.order(order).submitCustomGeometry(poseStack, RenderTypes.text(HEART_CONTAINER), (pose, buf) ->
 				quad(buf, pose, x0, y0, 9f, 1f, 0xFFFFFF));
 
 			float fill = HeartMath.fill(i, health, max, absorb, cfg.exactOthers);
@@ -138,7 +141,7 @@ public abstract class LivingEntityRendererMixin {
 			}
 			final float w = HeartMath.cropPixels(fill);
 			final Identifier texF = tex;
-			collector.order(1).submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buf) ->
+			collector.order(order + 1).submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buf) ->
 				quad(buf, pose, x0, y0, w, w / 9f, 0xFFFFFF));
 		}
 	}

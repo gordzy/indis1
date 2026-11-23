@@ -130,7 +130,11 @@ public class LightHealthScreen extends Screen {
 		int y = top;
 		slider(colA, y, "Height", -5, 5, 0.05, c.height, v -> c.height = v, "Moves the hearts up or down"); y += GAP;
 		slider(colA, y, "Size", 0.1, 1.5, 0.05, c.scale, v -> c.scale = v, "1.00 = normal size"); y += GAP;
-		slider(colA, y, "Spacing", 0, 1.5, 0.05, c.spacing, v -> c.spacing = v, "Gap between hearts. 1.00 = normal, 0 = on top of each other");
+		slider(colA, y, "Spacing", 0, 1.5, 0.05, c.spacing, v -> c.spacing = v, "Gap between hearts. 1.00 = normal, 0 = on top of each other"); y += GAP;
+		addRenderableWidget(CycleButton.<Boolean>builder(v -> Component.literal(v ? "Left" : "Right"), c.leftOnTop)
+			.withValues(Boolean.TRUE, Boolean.FALSE)
+			.create(colA, y, W, H, Component.literal("In front"), (b, v) -> c.leftOnTop = v))
+			.setTooltip(Tooltip.create(Component.literal("When hearts overlap (low spacing), which side is drawn in front")));
 
 		y = top;
 		slider(colB, y, "Hearts per row", 1, 40, 1, c.heartsPerRow, v -> c.heartsPerRow = Math.round(v),
@@ -147,8 +151,9 @@ public class LightHealthScreen extends Screen {
 		resetButton(() -> {
 			LightHealthConfig d = new LightHealthConfig();
 			c.height = d.height; c.scale = d.scale; c.spacing = d.spacing; c.heartsPerRow = d.heartsPerRow; c.exactOthers = d.exactOthers;
+			c.leftOnTop = d.leftOnTop;
 		});
-		return 3;
+		return 4;
 	}
 
 	private int number() {

@@ -43,7 +43,8 @@ public final class HeartDrawer {
 		pose.pushMatrix();
 		pose.translate(cx, bottomY);
 		pose.scale(sc, sc);
-		for (int i = 0; i < total; i++) {
+		for (int k = 0; k < total; k++) {
+			int i = cfg.leftOnTop ? total - 1 - k : k; // later = in front
 			int hx = Math.round(-widthPx / 2f + (i % perRowCfg) * step);
 			int hy = -(i / perRowCfg) * 10 - 9;
 			g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite("container"), hx, hy, 9, 9);

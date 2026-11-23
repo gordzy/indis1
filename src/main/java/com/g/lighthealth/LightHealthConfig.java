@@ -33,6 +33,8 @@ public final class LightHealthConfig {
 	public float spacing = 1.0f;
 	public int heartsPerRow = 10;
 	public boolean exactOthers = false;
+	/** When hearts overlap (low spacing), the left heart draws in front of the one to its right. */
+	public boolean leftOnTop = true;
 
 	// Number
 	public enum NumberPos {

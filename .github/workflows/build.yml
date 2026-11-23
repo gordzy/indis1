@@ -33,10 +33,3 @@ jobs:
           cd /tmp/dist && git init -q -b dist && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" dist
-      - name: diag
-        if: always()
-        run: |
-          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name "minecraft-merged-1.21.11*.jar" | grep -v sources | head -1)
-          for c in net.minecraft.client.renderer.SubmitNodeCollector net.minecraft.client.renderer.OrderedSubmitNodeCollector net.minecraft.client.gui.GuiGraphics net.minecraft.client.gui.screens.options.controls.KeyBindsScreen net.minecraft.client.gui.components.EditBox net.minecraft.client.renderer.entity.state.EntityRenderState net.minecraft.client.KeyMapping\$Category; do echo "=== $c"; javap -cp "$J" "$c" | grep -vE "^\s*$" | head -70; done
-          echo "=== Gui"; javap -p -cp "$J" net.minecraft.client.gui.Gui | grep -iE "heart|renderPlayerHealth"
-          echo "=== EntityRenderer nametag"; javap -p -c -cp "$J" net.minecraft.client.renderer.entity.EntityRenderer | grep -A40 "void submitNameTag" | grep -E "invoke|ldc|dconst|fconst|bipush" | head -30

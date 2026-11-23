@@ -2,14 +2,18 @@
   "schemaVersion": 1,
   "id": "lighthealth",
   "version": "${version}",
-  "name": "Light Health Indicators",
-  "description": "Lightweight floating hearts above players and mobs. /indicator opens the settings menu.",
+  "name": "Popper's Health Indicators",
+  "description": "Lightweight health indicators above players and mobs. /indicator opens the settings menu.",
   "license": "LGPL-3.0-only",
   "environment": "client",
   "entrypoints": {
-    "client": [ "com.g.lighthealth.LightHealthClient" ]
+    "client": [
+      "com.g.lighthealth.LightHealthClient"
+    ]
   },
-  "mixins": [ "lighthealth.mixins.json" ],
+  "mixins": [
+    "lighthealth.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "~1.21.11",

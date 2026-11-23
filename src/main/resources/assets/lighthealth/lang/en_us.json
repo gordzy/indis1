@@ -1,4 +1,16 @@
 {
-  "key.lighthealth.toggle": "Toggle Health Indicators",
-  "key.category.lighthealth.main": "Light Health Indicators"
+  "key.category.lighthealth.main": "Popper's Health Indicators",
+  "key.lighthealth.toggle": "Toggle on/off",
+  "key.lighthealth.menu": "Open settings menu",
+  "key.lighthealth.mode": "Switch hearts/number",
+  "key.lighthealth.mobs": "Toggle mobs",
+  "key.lighthealth.invisible": "Toggle invisible (armour/glow)",
+  "key.lighthealth.belowname": "Toggle hide below-name",
+  "key.lighthealth.exact_others": "Toggle exact health (others)",
+  "key.lighthealth.exact_self": "Toggle exact health (own bar)",
+  "key.lighthealth.gradient": "Toggle gradient hearts",
+  "key.lighthealth.height_up": "Height up",
+  "key.lighthealth.height_down": "Height down",
+  "key.lighthealth.scale_up": "Scale up",
+  "key.lighthealth.scale_down": "Scale down"
 }

@@ -96,8 +96,7 @@ public abstract class LivingEntityRendererMixin {
 			for (int i = 0; i < totalF; i++) {
 				Identifier tex;
 				if (containerPass) {
-					if (i >= baseHeartsF) continue; // absorption hearts have no container
-					tex = HEART_CONTAINER;
+					tex = HEART_CONTAINER; // every heart, including absorption, gets an outline
 				} else if (i < redHeartsF) {
 					tex = (i == redHeartsF - 1 && redHalfF) ? HEART_HALF : HEART_FULL;
 				} else if (i < baseHeartsF) {
@@ -109,7 +108,7 @@ public abstract class LivingEntityRendererMixin {
 				int col = i % HEARTS_PER_ROW;
 				int row = i / HEARTS_PER_ROW;
 				// Centre the row; extra rows stack upward (y is flipped by the -s above).
-				float x0 = widthPx / 2.0f - col * 8 - 9;
+				float x0 = -widthPx / 2.0f + col * 8; // fill left to right
 				float y0 = -(row * 9) - 9;
 				final Identifier texF = tex;
 
@@ -122,9 +121,9 @@ public abstract class LivingEntityRendererMixin {
 
 	private static void quad(VertexConsumer b, PoseStack.Pose pose, float x, float y) {
 		float w = 9f;
-		b.addVertex(pose, x, y + w, 0f).setColor(255, 255, 255, 255).setUv(1f, 1f).setLight(FULL_BRIGHT);
-		b.addVertex(pose, x + w, y + w, 0f).setColor(255, 255, 255, 255).setUv(0f, 1f).setLight(FULL_BRIGHT);
-		b.addVertex(pose, x + w, y, 0f).setColor(255, 255, 255, 255).setUv(0f, 0f).setLight(FULL_BRIGHT);
-		b.addVertex(pose, x, y, 0f).setColor(255, 255, 255, 255).setUv(1f, 0f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x, y + w, 0f).setColor(255, 255, 255, 255).setUv(0f, 1f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x + w, y + w, 0f).setColor(255, 255, 255, 255).setUv(1f, 1f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x + w, y, 0f).setColor(255, 255, 255, 255).setUv(1f, 0f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x, y, 0f).setColor(255, 255, 255, 255).setUv(0f, 0f).setLight(FULL_BRIGHT);
 	}
 }

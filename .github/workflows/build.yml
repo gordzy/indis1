@@ -16,9 +16,17 @@ jobs:
         with:
           gradle-version: current
       - run: gradle build --no-daemon
+        continue-on-error: false
       - uses: actions/upload-artifact@v4
         with:
           name: lighthealth-jar
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
+      - name: diag
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches -name "minecraft-*merged*named*.jar" -o -name "minecraft-clientOnly*.jar" | grep -v sources | head -1)
+          echo "JAR=$J"
+          unzip -l "$J" | grep -iE "RenderType|rendertype/" | head -30
+          for c in $(unzip -l "$J" | grep -oE "net/minecraft/client/renderer/rendertype/RenderTypes?\.class"); do javap -cp "$J" ${c%.class} | grep -iE "text|static" | head -40; done

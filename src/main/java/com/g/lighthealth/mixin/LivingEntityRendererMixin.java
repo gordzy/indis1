@@ -12,7 +12,10 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -37,13 +40,14 @@ public abstract class LivingEntityRendererMixin {
 	private void lighthealth$extract(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
 		LightHealthConfig cfg = LightHealthConfig.get();
 		boolean show = cfg.enabled
-			&& (entity instanceof Player || entity instanceof Mob)
 			&& entity != Minecraft.getInstance().player
 			&& entity.isAlive()
-			&& (!(entity instanceof Player && entity.isInvisible())
-				|| cfg.showInvisible
-				|| entity.isCurrentlyGlowing()
-				|| lighthealth$wearsArmor(entity));
+			&& (entity instanceof Player
+				|| (entity instanceof Mob && cfg.isMobShown(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString())));
+		if (show && entity.isInvisible()) {
+			// Fully invisible: never. Invisible but glowing or wearing armour: only with /indicator invisible true.
+			show = cfg.showInvisible && (entity.isCurrentlyGlowing() || lighthealth$wearsArmor(entity));
+		}
 		((HealthHolder) state).lighthealth$set(entity.getHealth(), entity.getMaxHealth(), entity.getAbsorptionAmount(), show);
 	}
 
@@ -62,9 +66,11 @@ public abstract class LivingEntityRendererMixin {
 		if (!h.lighthealth$show()) return;
 
 		LightHealthConfig cfg = LightHealthConfig.get();
-		int red = Mth.ceil(h.lighthealth$health());
+		int max0 = Mth.ceil(h.lighthealth$maxHealth());
+		int red = Math.min(Mth.ceil(h.lighthealth$health()), max0);
 		int max = Mth.ceil(h.lighthealth$maxHealth());
-		int gold = Mth.ceil(h.lighthealth$absorption());
+		float absorb = h.lighthealth$absorption();
+		int gold = absorb < 0.5f ? 0 : Mth.ceil(absorb);
 
 		int redHearts = Mth.ceil(red / 2.0f);
 		boolean redHalf = (red & 1) == 1;
@@ -76,11 +82,22 @@ public abstract class LivingEntityRendererMixin {
 
 		int perRow = Math.min(total, HEARTS_PER_ROW);
 		int rows = Mth.ceil(total / (float) HEARTS_PER_ROW);
-		float widthPx = perRow * 8 + 1;
+		float step = 8f * cfg.spacing;
+		float widthPx = (perRow - 1) * step + 9;
 
 		poseStack.pushPose();
-		// Sit just above the entity's head, plus the user's offset.
-		poseStack.translate(0.0, state.boundingBoxHeight + 0.5 + cfg.height, 0.0);
+		// Auto-align: above the name tag (and below-name score) if shown, otherwise just above the head.
+		double baseY;
+		Vec3 attach = state.nameTagAttachment;
+		if (state.nameTag != null && attach != null) {
+			baseY = attach.y + 0.5 + 0.05;
+			if (state instanceof AvatarRenderState avatar && avatar.scoreText != null) {
+				baseY += 9 * 1.15 * 0.025; // one extra line, same as vanilla
+			}
+		} else {
+			baseY = state.boundingBoxHeight + 0.15;
+		}
+		poseStack.translate(0.0, baseY + cfg.height, 0.0);
 		// Face the camera (same approach vanilla uses for name tags).
 		poseStack.mulPose(camera.orientation);
 		float s = 0.025f * cfg.scale;
@@ -108,7 +125,7 @@ public abstract class LivingEntityRendererMixin {
 				int col = i % HEARTS_PER_ROW;
 				int row = i / HEARTS_PER_ROW;
 				// Centre the row; extra rows stack upward (y is flipped by the -s above).
-				float x0 = -widthPx / 2.0f + col * 8; // fill left to right
+				float x0 = -widthPx / 2.0f + col * step; // fill left to right
 				float y0 = -(row * 9) - 9;
 				final Identifier texF = tex;
 

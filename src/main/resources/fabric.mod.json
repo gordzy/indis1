@@ -3,7 +3,7 @@
   "id": "lighthealth",
   "version": "${version}",
   "name": "Light Health Indicators",
-  "description": "Lightweight floating hearts above players and mobs. Configurable height, scale, on/off and invisible-player visibility.",
+  "description": "Lightweight floating hearts above players and mobs. /indicator opens the settings menu.",
   "license": "LGPL-3.0-only",
   "environment": "client",
   "entrypoints": {

@@ -5,7 +5,7 @@ package com.g.lighthealth;
  * render state, not the entity, so health is copied across during extractRenderState.
  */
 public interface HealthHolder {
-	void lighthealth$set(float health, float maxHealth, float absorption, boolean show);
+	void lighthealth$set(float health, float maxHealth, float absorption, boolean show, boolean mob);
 
 	float lighthealth$health();
 
@@ -14,4 +14,6 @@ public interface HealthHolder {
 	float lighthealth$absorption();
 
 	boolean lighthealth$show();
+
+	boolean lighthealth$mob();
 }

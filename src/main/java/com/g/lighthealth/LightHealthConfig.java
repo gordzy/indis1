@@ -38,17 +38,19 @@ public final class LightHealthConfig {
 
 	// Number
 	public enum NumberPos {
-		BELOW_NAME("Below name"), ABOVE_NAME("Above name"), ABOVE_HEARTS("Above hearts"),
-		LEFT_OF_HEARTS("Left of hearts"), RIGHT_OF_HEARTS("Right of hearts");
+		ABOVE_NAME("Above name"), LEFT_OF_NAME("Left of name"), RIGHT_OF_NAME("Right of name"),
+		ABOVE_HEARTS("Above hearts"), LEFT_OF_HEARTS("Left of hearts"), RIGHT_OF_HEARTS("Right of hearts");
 		public final String label;
 		NumberPos(String l) { label = l; }
 		public boolean besideHearts() { return this == LEFT_OF_HEARTS || this == RIGHT_OF_HEARTS; }
+		public boolean besideName() { return this == LEFT_OF_NAME || this == RIGHT_OF_NAME; }
 		public boolean needsHearts() { return this == ABOVE_HEARTS || besideHearts(); }
+		public boolean left() { return this == LEFT_OF_NAME || this == LEFT_OF_HEARTS; }
 	}
-	public NumberPos numberPos = NumberPos.BELOW_NAME;
+	public NumberPos numberPos = NumberPos.ABOVE_NAME;
 	/** 0.5 to 2.0, 1.0 = name-tag size. */
 	public float numberScale = 1.0f;
-	/** When the number is left/right of the hearts, centre the hearts + number together. */
+	/** Number beside the hearts or name: centre the whole group instead of keeping the hearts centred. */
 	public boolean centreWithNumber = true;
 	public boolean numberBackground = true;
 	public boolean numberShadow = true;
@@ -70,6 +72,8 @@ public final class LightHealthConfig {
 
 	// Mobs
 	public boolean showMobs = true;
+	public boolean mobHearts = true;
+	public boolean mobNumber = true;
 	public Map<String, Boolean> mobOverrides = new HashMap<>();
 
 	private static LightHealthConfig instance = new LightHealthConfig();
@@ -92,7 +96,7 @@ public final class LightHealthConfig {
 		if (instance.mobOverrides == null) instance.mobOverrides = new HashMap<>();
 		if (instance.gradientColors == null || instance.gradientColors.isBlank()) instance.gradientColors = DEFAULT_GRADIENT;
 		if (instance.absorptionColor == null) instance.absorptionColor = DEFAULT_ABSORPTION;
-		if (instance.numberPos == null) instance.numberPos = NumberPos.BELOW_NAME;
+		if (instance.numberPos == null) instance.numberPos = NumberPos.ABOVE_NAME;
 		if (instance.hudMode == null) instance.hudMode = HudMode.OFF;
 		save();
 	}
@@ -131,6 +135,7 @@ public final class LightHealthConfig {
 		if (!gradientColors.equals(stopsSource)) {
 			List<Integer> list = new ArrayList<>();
 			for (String part : gradientColors.split("[,\\s]+")) {
+				if (list.size() >= 10) break;
 				Integer c = parseHex(part);
 				if (c != null) list.add(c);
 			}
@@ -163,8 +168,8 @@ public final class LightHealthConfig {
 	}
 
 	/** The number position actually used: hearts-relative positions fall back to above the name when hearts are off. */
-	public NumberPos effectiveNumberPos() {
-		return (!showHearts && numberPos.needsHearts()) ? NumberPos.ABOVE_NAME : numberPos;
+	public NumberPos effectiveNumberPos(boolean hearts) {
+		return (!hearts && numberPos.needsHearts()) ? NumberPos.ABOVE_NAME : numberPos;
 	}
 
 	public static String format(float health, float absorb) {

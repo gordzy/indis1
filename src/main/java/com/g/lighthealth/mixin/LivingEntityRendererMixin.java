@@ -51,7 +51,8 @@ public abstract class LivingEntityRendererMixin {
 			// Fully invisible: never. Invisible but glowing or wearing armour: only with invisible = true.
 			show = cfg.showInvisible && (entity.isCurrentlyGlowing() || lighthealth$wearsArmor(entity));
 		}
-		((HealthHolder) state).lighthealth$set(entity.getHealth(), entity.getMaxHealth(), entity.getAbsorptionAmount(), show);
+		((HealthHolder) state).lighthealth$set(entity.getHealth(), entity.getMaxHealth(), entity.getAbsorptionAmount(), show,
+			entity instanceof Mob);
 	}
 
 	private static boolean lighthealth$wearsArmor(LivingEntity entity) {
@@ -66,7 +67,10 @@ public abstract class LivingEntityRendererMixin {
 		HealthHolder h = (HealthHolder) state;
 		if (!h.lighthealth$show()) return;
 		LightHealthConfig cfg = LightHealthConfig.get();
-		if (!cfg.showHearts && !cfg.showNumber) return;
+		boolean mob = h.lighthealth$mob();
+		boolean hearts = cfg.showHearts && (!mob || cfg.mobHearts);
+		boolean number = cfg.showNumber && (!mob || cfg.mobNumber);
+		if (!hearts && !number) return;
 
 		float health = h.lighthealth$health();
 		float max = Math.max(1f, h.lighthealth$maxHealth());
@@ -78,7 +82,8 @@ public abstract class LivingEntityRendererMixin {
 		Font font = Minecraft.getInstance().font;
 		Component text = Component.literal(LightHealthConfig.format(health, absorb));
 		int total = HeartMath.slots(max, absorb);
-		IndicatorLayout l = IndicatorLayout.compute(cfg, hasName, hasScore, font.width(text), total);
+		int nameW = hasName ? font.width(state.nameTag) : 0;
+		IndicatorLayout l = IndicatorLayout.compute(cfg, hearts, number, hasName, hasScore, font.width(text), nameW, total);
 
 		// Anchor: where vanilla draws the name from, or just above the head when there's no name tag.
 		// Invisible players' heads poke out of the hitbox, so lift a bit more there.
@@ -128,8 +133,10 @@ public abstract class LivingEntityRendererMixin {
 			final float y0 = -(row * 10) - 9;
 			int order = 2 + k * 2;
 
+			// Also nudge each layer slightly toward the camera: same-depth overlaps were what flickered.
+			final float zC = k * 2 * 0.03f, zF = zC + 0.03f;
 			collector.order(order).submitCustomGeometry(poseStack, RenderTypes.text(HEART_CONTAINER), (pose, buf) ->
-				quad(buf, pose, x0, y0, 9f, 1f, 0xFFFFFF));
+				quad(buf, pose, x0, y0, zC, 9f, 1f, 0xFFFFFF));
 
 			float fill = HeartMath.fill(i, health, max, absorb, cfg.exactOthers);
 			if (fill <= 0f) continue;
@@ -142,7 +149,7 @@ public abstract class LivingEntityRendererMixin {
 			final float w = HeartMath.cropPixels(fill);
 			final Identifier texF = tex;
 			collector.order(order + 1).submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buf) ->
-				quad(buf, pose, x0, y0, w, w / 9f, 0xFFFFFF));
+				quad(buf, pose, x0, y0, zF, w, w / 9f, 0xFFFFFF));
 		}
 	}
 
@@ -163,12 +170,12 @@ public abstract class LivingEntityRendererMixin {
 	}
 
 	/** Draws a heart quad, cropped to width w (pixels) from the left with u up to uMax. */
-	private static void quad(VertexConsumer b, PoseStack.Pose pose, float x, float y, float w, float uMax, int rgb) {
+	private static void quad(VertexConsumer b, PoseStack.Pose pose, float x, float y, float z, float w, float uMax, int rgb) {
 		int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, bl = rgb & 255;
 		float hgt = 9f;
-		b.addVertex(pose, x, y + hgt, 0f).setColor(r, g, bl, 255).setUv(0f, 1f).setLight(FULL_BRIGHT);
-		b.addVertex(pose, x + w, y + hgt, 0f).setColor(r, g, bl, 255).setUv(uMax, 1f).setLight(FULL_BRIGHT);
-		b.addVertex(pose, x + w, y, 0f).setColor(r, g, bl, 255).setUv(uMax, 0f).setLight(FULL_BRIGHT);
-		b.addVertex(pose, x, y, 0f).setColor(r, g, bl, 255).setUv(0f, 0f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x, y + hgt, z).setColor(r, g, bl, 255).setUv(0f, 1f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x + w, y + hgt, z).setColor(r, g, bl, 255).setUv(uMax, 1f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x + w, y, z).setColor(r, g, bl, 255).setUv(uMax, 0f).setLight(FULL_BRIGHT);
+		b.addVertex(pose, x, y, z).setColor(r, g, bl, 255).setUv(0f, 0f).setLight(FULL_BRIGHT);
 	}
 }

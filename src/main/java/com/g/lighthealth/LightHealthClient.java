@@ -111,8 +111,9 @@ public class LightHealthClient implements ClientModInitializer {
 				.then(boolSetting("hearts", (c, v) -> c.showHearts = v))
 				.then(ClientCommandManager.literal("number")
 					.then(floatSetting("size", 0.5f, 2.0f, (c, v) -> c.numberScale = v))
-					.then(ClientCommandManager.literal("below").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.BELOW_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.BELOW_NAME.label.toLowerCase()); return 1; }))
 					.then(ClientCommandManager.literal("above").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommandManager.literal("left_name").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommandManager.literal("right_name").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_NAME.label.toLowerCase()); return 1; }))
 					.then(ClientCommandManager.literal("above_hearts").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_HEARTS.label.toLowerCase()); return 1; }))
 					.then(ClientCommandManager.literal("left").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_HEARTS.label.toLowerCase()); return 1; }))
 					.then(ClientCommandManager.literal("right").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_HEARTS.label.toLowerCase()); return 1; }))
@@ -144,6 +145,8 @@ public class LightHealthClient implements ClientModInitializer {
 					.then(boolSetting("others", (c, v) -> c.exactOthers = v))
 					.then(boolSetting("self", (c, v) -> c.exactSelf = v)))
 				.then(ClientCommandManager.literal("mobs")
+					.then(boolSetting("hearts", (c, v) -> c.mobHearts = v))
+					.then(boolSetting("number", (c, v) -> c.mobNumber = v))
 					.then(ClientCommandManager.literal("reset").executes(ctx -> {
 						LightHealthConfig.get().mobOverrides.clear();
 						LightHealthConfig.save();

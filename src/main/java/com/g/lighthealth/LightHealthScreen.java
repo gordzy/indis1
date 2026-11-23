@@ -95,12 +95,7 @@ public class LightHealthScreen extends Screen {
 		toggle(colA, y, "Mod enabled", c.enabled, v -> c.enabled = v, "Turns everything on or off"); y += GAP;
 		toggle(colA, y, "Show hearts", c.showHearts, v -> c.showHearts = v, "Hearts above players and mobs"); y += GAP;
 		toggle(colA, y, "Show number", c.showNumber, v -> c.showNumber = v, "Health as a number, like a scoreboard below-name line"); y += GAP;
-		toggle(colA, y, "Show on mobs", c.showMobs, v -> c.showMobs = v, "Pick individual mobs in the Mobs tab"); y += GAP;
-		addRenderableWidget(CycleButton.<LightHealthConfig.HudMode>builder(m -> Component.literal(m.label), c.hudMode)
-			.withValues(LightHealthConfig.HudMode.values())
-			.create(colA, y, W, H, Component.literal("On screen"), (b, v) -> c.hudMode = v))
-			.setTooltip(Tooltip.create(Component.literal("Show a health number on your screen: yours, the last player or mob you hit, or both. "
-				+ "Last hit shows until they leave render distance.")));
+		toggle(colA, y, "Show on mobs", c.showMobs, v -> c.showMobs = v, "Pick individual mobs in the Mobs tab");
 
 		y = top;
 		toggle(colB, y, "Invisible (armour/glow)", c.showInvisible, v -> c.showInvisible = v,
@@ -112,17 +107,13 @@ public class LightHealthScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.literal("Key binds..."),
 			b -> this.minecraft.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
 			.tooltip(Tooltip.create(Component.literal("All unbound by default. Look under \"" + LightHealthClient.NAME + "\"")))
-			.bounds(colB, y, W, H).build()); y += GAP;
-		addRenderableWidget(Button.builder(Component.literal("Move on-screen number..."),
-			b -> this.minecraft.setScreen(new HudEditScreen(this)))
-			.tooltip(Tooltip.create(Component.literal("Drag it where you want it and scroll to resize")))
 			.bounds(colB, y, W, H).build());
 
 		addRenderableWidget(Button.builder(Component.literal("Reset everything"), b -> {
 			LightHealthConfig.reset();
 			rebuildWidgets();
 		}).bounds(colA, this.height - 26, W, H).build());
-		return 5;
+		return 4;
 	}
 
 	private int hearts() {
@@ -159,12 +150,17 @@ public class LightHealthScreen extends Screen {
 			.setTooltip(Tooltip.create(Component.literal("Below name works like a scoreboard below-name line and pushes the name up"))); y += GAP;
 		slider(colA, y, "Size", 0.5, 2.0, 0.05, c.numberScale, v -> c.numberScale = v, "1.00 = name-tag size"); y += GAP;
 		CycleButton<Boolean> centre = CycleButton.onOffBuilder(c.centreWithNumber)
-			.create(colA, y, W, H, Component.literal("Centre with hearts"), (b, v) -> c.centreWithNumber = v);
-		centre.setTooltip(Tooltip.create(Component.literal("Left/right of hearts: centre the hearts and number together, "
+			.create(colA, y, W, H, Component.literal("Centre"), (b, v) -> c.centreWithNumber = v);
+		centre.setTooltip(Tooltip.create(Component.literal("Number beside the hearts or name: centre everything together "
 			+ "instead of keeping the hearts centred")));
-		centre.active = c.numberPos.besideHearts();
+		centre.active = c.numberPos.besideHearts() || c.numberPos.besideName();
 		addRenderableWidget(centre); y += GAP;
-		toggle(colA, y, "Background", c.numberBackground, v -> c.numberBackground = v, "Dark box behind the number, like name tags");
+		toggle(colA, y, "Background", c.numberBackground, v -> c.numberBackground = v, "Dark box behind the number, like name tags"); y += GAP;
+		addRenderableWidget(CycleButton.<LightHealthConfig.HudMode>builder(m -> Component.literal(m.label), c.hudMode)
+			.withValues(LightHealthConfig.HudMode.values())
+			.create(colA, y, W, H, Component.literal("On screen"), (b, v) -> c.hudMode = v))
+			.setTooltip(Tooltip.create(Component.literal("Show a health number on your screen: yours, the last player or mob you hit, or both. "
+				+ "Last hit shows until they leave render distance.")));
 
 		y = top;
 		toggle(colB, y, "Text shadow", c.numberShadow, v -> c.numberShadow = v, "Drop shadow on the number"); y += GAP;
@@ -175,50 +171,58 @@ public class LightHealthScreen extends Screen {
 		gradientLabelY = y + 6;
 		int labelW = this.font.width("Colours ") + 2;
 		int[] stops = c.gradientStops();
+		int avail = W - labelW;
+		int sq = Math.max(8, Math.min(16, (avail + 2) / Math.max(1, stops.length) - 2));
 		int x = colB + labelW;
 		for (int i = 0; i < stops.length; i++) {
 			final int idx = i;
 			final int col = stops[i];
 			String which = i == 0 ? " (low health)" : i == stops.length - 1 ? " (full health)" : "";
-			addRenderableWidget(new ColourSwatch(x, y + 2, 16, col, false, "Colour " + (i + 1) + which + " - click to change",
-				() -> pick(col, v -> { int[] s = c.gradientStops().clone(); s[idx] = v; c.setGradientStops(s); })));
-			x += 18;
+			addRenderableWidget(new ColourSwatch(x, y + (H - sq) / 2, sq, col, false, "Colour " + (i + 1) + which + " - click to change",
+				() -> pick(col, v -> { int[] s2 = c.gradientStops().clone(); s2[idx] = v; c.setGradientStops(s2); })));
+			x += sq + 2;
 		}
-		Button add = Button.builder(Component.literal("+"), b -> {
-			int[] s = c.gradientStops();
-			if (s.length >= 6) return;
-			int[] n = new int[s.length + 1];
-			System.arraycopy(s, 0, n, 0, s.length);
-			n[s.length] = s[s.length - 1];
-			c.setGradientStops(n);
-			rebuildWidgets();
-		}).bounds(colB + W - 40, y, 18, H).tooltip(Tooltip.create(Component.literal("Add a colour"))).build();
-		add.active = stops.length < 6;
-		addRenderableWidget(add);
-		Button rem = Button.builder(Component.literal("-"), b -> {
-			int[] s = c.gradientStops();
-			if (s.length <= 1) return;
-			int[] n = new int[s.length - 1];
-			System.arraycopy(s, 0, n, 0, n.length);
-			c.setGradientStops(n);
-			rebuildWidgets();
-		}).bounds(colB + W - 18, y, 18, H).tooltip(Tooltip.create(Component.literal("Remove the last colour"))).build();
-		rem.active = stops.length > 1;
-		addRenderableWidget(rem);
 		y += GAP;
 		absorbLabelY = y + 6;
 		int absX = colB + this.font.width("Absorption ") + 2;
 		int ac = c.absorptionRgb();
 		addRenderableWidget(new ColourSwatch(absX, y + 2, 16, ac, false, "Absorption colour - click to change",
 			() -> pick(ac, v -> c.absorptionColor = String.format("%06X", v))));
+		Button add = Button.builder(Component.literal("+"), b -> {
+			int[] s2 = c.gradientStops();
+			if (s2.length >= 10) return;
+			int[] n = new int[s2.length + 1];
+			System.arraycopy(s2, 0, n, 0, s2.length);
+			n[s2.length] = s2[s2.length - 1];
+			c.setGradientStops(n);
+			rebuildWidgets();
+		}).bounds(colB + W - 40, y, 18, H).tooltip(Tooltip.create(Component.literal("Add a gradient colour (up to 10)"))).build();
+		add.active = stops.length < 10;
+		addRenderableWidget(add);
+		Button rem = Button.builder(Component.literal("-"), b -> {
+			int[] s2 = c.gradientStops();
+			if (s2.length <= 1) return;
+			int[] n = new int[s2.length - 1];
+			System.arraycopy(s2, 0, n, 0, n.length);
+			c.setGradientStops(n);
+			rebuildWidgets();
+		}).bounds(colB + W - 18, y, 18, H).tooltip(Tooltip.create(Component.literal("Remove the last gradient colour"))).build();
+		rem.active = stops.length > 1;
+		addRenderableWidget(rem);
+		y += GAP;
+		addRenderableWidget(Button.builder(Component.literal("Move on-screen number..."),
+			b -> this.minecraft.setScreen(new HudEditScreen(this)))
+			.tooltip(Tooltip.create(Component.literal("Drag it where you want it and scroll to resize")))
+			.bounds(colB, y, W, H).build());
 
 		resetButton(() -> {
 			LightHealthConfig d = new LightHealthConfig();
 			c.numberPos = d.numberPos; c.numberScale = d.numberScale; c.centreWithNumber = d.centreWithNumber;
 			c.numberBackground = d.numberBackground; c.numberShadow = d.numberShadow;
 			c.gradientNumber = d.gradientNumber; c.gradientColors = d.gradientColors; c.absorptionColor = d.absorptionColor;
+			c.hudMode = d.hudMode; c.hudX = d.hudX; c.hudY = d.hudY; c.hudScale = d.hudScale;
 		});
-		return 4;
+		return 5;
 	}
 
 	private int mobs() {
@@ -234,7 +238,10 @@ public class LightHealthScreen extends Screen {
 			rebuildWidgets();
 		}).bounds(colA + 2 * (bw + 4), top, bw, H).build());
 
-		EditBox search = new EditBox(this.font, colA, top + GAP, W * 2 + 6, H, Component.literal("Search"));
+		toggle(colA, top + GAP, "Hearts on mobs", c.mobHearts, v -> c.mobHearts = v, "Show hearts above mobs");
+		toggle(colB, top + GAP, "Number on mobs", c.mobNumber, v -> c.mobNumber = v, "Show the health number on mobs");
+
+		EditBox search = new EditBox(this.font, colA, top + GAP * 2, W * 2 + 6, H, Component.literal("Search"));
 		search.setValue(mobSearch);
 		search.setHint(Component.literal("Search mobs..."));
 		search.setResponder(s -> { if (!s.equals(mobSearch)) { mobSearch = s; mobPage = 0; rebuildWidgets(); } });
@@ -246,7 +253,7 @@ public class LightHealthScreen extends Screen {
 		for (EntityType<?> t : allMobs()) {
 			if (q.isEmpty() || t.getDescription().getString().toLowerCase().contains(q) || id(t).contains(q)) list.add(t);
 		}
-		int listTop = top + GAP * 2;
+		int listTop = top + GAP * 3;
 		int rowsPerCol = Math.max(1, (this.height - 30 - listTop - GAP) / GAP);
 		int perPage = rowsPerCol * 2;
 		int pages = Math.max(1, (list.size() + perPage - 1) / perPage);
@@ -337,14 +344,14 @@ public class LightHealthScreen extends Screen {
 
 		String num = LightHealthConfig.format(health, absorb);
 		int slots = HeartMath.slots(max, absorb);
-		IndicatorLayout l = IndicatorLayout.compute(c, true, hasScore, this.font.width(num), slots);
+		IndicatorLayout l = IndicatorLayout.compute(c, c.showHearts, c.showNumber, true, hasScore,
+			this.font.width(num), this.font.width(PreviewPlayer.NAME), slots);
 
-		// Fixed size: it only depends on the space under the menu, never on what's being previewed,
-		// so it doesn't jump around when absorption adds a row.
-		int areaTop = menuBottom + 4, areaBottom = this.height - 32;
+		// Same size on every tab (sized for the Hearts tab), and never depends on what's being previewed.
+		int areaTop = top + 4 * GAP + GAP + 6, areaBottom = this.height - 32;
 		float P = (float) Math.max(14, Math.min(75, (areaBottom - areaTop) / 3.3 * 0.67));
 		int cx = this.width / 2;
-		float feetY = areaBottom - 2;
+		float feetY = areaBottom - Math.max(10, (areaBottom - areaTop) / 8f);
 		float anchorY = feetY - 2.3f * P;
 		float t = 0.025f * P; // GUI pixels per name-tag pixel
 

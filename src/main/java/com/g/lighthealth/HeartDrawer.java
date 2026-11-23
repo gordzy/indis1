@@ -12,7 +12,6 @@ public final class HeartDrawer {
 		return Identifier.withDefaultNamespace("hud/heart/" + name);
 	}
 
-	private static final Identifier WHITE = Identifier.fromNamespaceAndPath("lighthealth", "heart_white");
 
 	/** Your own health bar, laid out like vanilla, with exact fills. */
 	public static void drawHud(GuiGraphics g, int x, int y, int rowHeight, float health, float max, float absorb, boolean hardcore) {
@@ -30,33 +29,36 @@ public final class HeartDrawer {
 		}
 	}
 
-	/** Menu preview: a row of hearts with the current settings. */
-	public static void drawPreview(GuiGraphics g, LightHealthConfig cfg, int cx, int y, float health, float max, float absorb) {
+	/** Menu preview: hearts with the current settings, bottom-centred at (cx, bottomY). Returns the height used. */
+	public static int drawPreview(GuiGraphics g, LightHealthConfig cfg, int cx, int bottomY, float health, float max, float absorb) {
 		int total = HeartMath.slots(max, absorb);
 		int base = HeartMath.baseSlots(max);
-		int perRow = Math.min(total, 10);
+		int perRowCfg = cfg.heartsPerRow;
+		int perRow = Math.min(total, perRowCfg);
+		int rows = (total + perRowCfg - 1) / perRowCfg;
 		float step = 8f * cfg.spacing;
 		float widthPx = (perRow - 1) * step + 9;
-		int tint = HeartMath.gradient(health / max, cfg.gradientStops());
+		float sc = cfg.scale;
 
 		var pose = g.pose();
 		pose.pushMatrix();
-		pose.translate(cx, y);
-		pose.scale(cfg.scale * 1.5f, cfg.scale * 1.5f);
+		pose.translate(cx, bottomY);
+		pose.scale(sc, sc);
 		for (int i = 0; i < total; i++) {
-			int hx = Math.round(-widthPx / 2f + (i % 10) * step);
-			int hy = -(i / 10) * 9;
+			int hx = Math.round(-widthPx / 2f + (i % perRowCfg) * step);
+			int hy = -(i / perRowCfg) * 10 - 9;
 			g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite("container"), hx, hy, 9, 9);
 			float fill = HeartMath.fill(i, health, max, absorb, cfg.exactOthers);
 			if (fill <= 0f) continue;
 			boolean gold = i >= base;
-			if (cfg.gradientHearts) {
-				cropped(g, WHITE, hx, hy, fill, 0xFF000000 | (gold ? cfg.absorptionRgb() : tint));
+			if (!cfg.exactOthers && fill == 0.5f) {
+				g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(gold ? "absorbing_half" : "half"), hx, hy, 9, 9);
 			} else {
 				cropped(g, sprite(gold ? "absorbing_full" : "full"), hx, hy, fill, -1);
 			}
 		}
 		pose.popMatrix();
+		return Math.round((rows * 10) * sc);
 	}
 
 	/** Draws a 9x9 sprite cropped from the left to the given fill. */

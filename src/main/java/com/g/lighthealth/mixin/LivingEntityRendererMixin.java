@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,16 +33,15 @@ public abstract class LivingEntityRendererMixin {
 	private static final Identifier HEART_HALF = Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/half.png");
 	private static final Identifier HEART_ABSORB_FULL = Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/absorbing_full.png");
 	private static final Identifier HEART_ABSORB_HALF = Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/absorbing_half.png");
-	private static final Identifier HEART_WHITE = Identifier.fromNamespaceAndPath("lighthealth", "textures/gui/sprites/heart_white.png");
 
 	private static final int HEARTS_PER_ROW = 10;
 	private static final int FULL_BRIGHT = 0xF000F0;
-	private static final double LINE = 9 * 1.15 * 0.025; // one name-tag line, in blocks
 
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
 	private void lighthealth$extract(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
 		LightHealthConfig cfg = LightHealthConfig.get();
 		boolean show = cfg.enabled
+			&& !(entity instanceof com.g.lighthealth.PreviewPlayer)
 			&& entity != Minecraft.getInstance().player
 			&& entity.isAlive()
 			&& (entity instanceof Player
@@ -67,6 +65,7 @@ public abstract class LivingEntityRendererMixin {
 		HealthHolder h = (HealthHolder) state;
 		if (!h.lighthealth$show()) return;
 		LightHealthConfig cfg = LightHealthConfig.get();
+		if (!cfg.showHearts && !cfg.showNumber) return;
 
 		float health = h.lighthealth$health();
 		float max = Math.max(1f, h.lighthealth$maxHealth());
@@ -75,106 +74,102 @@ public abstract class LivingEntityRendererMixin {
 		boolean hasName = state.nameTag != null && state.nameTagAttachment != null;
 		boolean hasScore = state instanceof AvatarRenderState avatar && avatar.scoreText != null;
 
-		poseStack.pushPose();
-		if (cfg.mode == LightHealthConfig.Mode.NUMBER) {
-			lighthealth$number(state, poseStack, collector, camera, cfg, health, max, absorb, hasName, hasScore);
-		} else {
-			lighthealth$hearts(state, poseStack, collector, camera, cfg, health, max, absorb, hasName, hasScore);
-		}
-		poseStack.popPose();
-	}
-
-	private static double lighthealth$headY(LivingEntityRenderState state) {
-		// Invisible players' heads poke out of the hitbox, so lift a bit more (doesn't change the saved setting).
-		return state.boundingBoxHeight + 0.15 + (state.isInvisible ? 0.15 : 0.0);
-	}
-
-	private static void lighthealth$hearts(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
-			CameraRenderState camera, LightHealthConfig cfg, float health, float max, float absorb, boolean hasName, boolean hasScore) {
-		double baseY;
+		// Everything is laid out in name-tag text pixels (1px = 0.025 blocks, +y = down), from an anchor point.
+		// With a name tag the anchor matches vanilla; without one it sits just above the head.
+		double anchorY;
+		float topLine; // y of the highest text line drawn so far
+		Float numberY = null;
 		if (hasName) {
-			baseY = state.nameTagAttachment.y + 0.5 + 0.05 + (hasScore ? LINE : 0.0);
+			anchorY = state.nameTagAttachment.y + 0.5;
+			float nameY = hasScore ? -LINE_PX : 0f;
+			topLine = nameY;
+			if (cfg.showNumber) {
+				if (cfg.numberAbove) { numberY = nameY - LINE_PX; topLine = numberY; }
+				else numberY = LINE_PX; // below the name, or below the server's score line
+			}
 		} else {
-			baseY = lighthealth$headY(state);
+			// Invisible players' heads poke out of the hitbox, so lift a bit more there.
+			anchorY = state.boundingBoxHeight + 0.15 + (state.isInvisible ? 0.15 : 0.0);
+			topLine = 9f; // nothing drawn yet: hearts start right at the anchor
+			if (cfg.showNumber) { numberY = -9f; topLine = numberY; }
 		}
-		poseStack.translate(0.0, baseY + cfg.height, 0.0);
-		poseStack.mulPose(camera.orientation);
-		float s = 0.025f * cfg.scale;
-		poseStack.scale(s, -s, s);
 
+		if (numberY != null) {
+			poseStack.pushPose();
+			poseStack.translate(0.0, anchorY, 0.0);
+			poseStack.mulPose(camera.orientation);
+			poseStack.scale(0.025f, -0.025f, 0.025f);
+			lighthealth$number(state, poseStack, collector, cfg, numberY, health, max, absorb);
+			poseStack.popPose();
+		}
+
+		if (cfg.showHearts) {
+			// Bottom of the hearts sits a little above the highest text line.
+			double heartsY = topLine == 9f ? anchorY : anchorY - topLine * 0.025 + 0.05;
+			poseStack.pushPose();
+			poseStack.translate(0.0, heartsY + cfg.height, 0.0);
+			poseStack.mulPose(camera.orientation);
+			float s = 0.025f * cfg.scale;
+			poseStack.scale(s, -s, s);
+			lighthealth$hearts(poseStack, collector, cfg, health, max, absorb);
+			poseStack.popPose();
+		}
+	}
+
+	private static final float LINE_PX = 9 * 1.15f; // one name-tag line
+
+	private static void lighthealth$hearts(PoseStack poseStack, SubmitNodeCollector collector, LightHealthConfig cfg,
+			float health, float max, float absorb) {
 		int total = HeartMath.slots(max, absorb);
 		if (total <= 0) return;
 		int base = HeartMath.baseSlots(max);
-		int perRow = Math.min(total, HEARTS_PER_ROW);
+		int perRowCfg = cfg.heartsPerRow;
+		int perRow = Math.min(total, perRowCfg);
 		float step = 8f * cfg.spacing;
 		float widthPx = (perRow - 1) * step + 9;
 
-		int tint = cfg.gradientHearts ? HeartMath.gradient(health / max, cfg.gradientStops()) : 0xFFFFFF;
-		int absorbTint = cfg.gradientHearts ? cfg.absorptionRgb() : 0xFFFFFF;
-
 		for (int i = 0; i < total; i++) {
-			int col = i % HEARTS_PER_ROW;
-			int row = i / HEARTS_PER_ROW;
+			int col = i % perRowCfg;
+			int row = i / perRowCfg;
 			final float x0 = -widthPx / 2.0f + col * step;
-			final float y0 = -(row * 9) - 9;
+			final float y0 = -(row * 10) - 9;
 
-			// Outlines first (order 0), fills on a later order so they always draw on top.
+			// Outlines first, fills on a later order so they always draw on top.
 			collector.submitCustomGeometry(poseStack, RenderTypes.text(HEART_CONTAINER), (pose, buf) ->
 				quad(buf, pose, x0, y0, 9f, 1f, 0xFFFFFF));
 
 			float fill = HeartMath.fill(i, health, max, absorb, cfg.exactOthers);
 			if (fill <= 0f) continue;
 			boolean gold = i >= base;
-			Identifier tex;
-			int color;
-			if (cfg.gradientHearts) {
-				tex = HEART_WHITE;
-				color = gold ? absorbTint : tint;
-			} else {
-				color = 0xFFFFFF;
-				tex = gold ? HEART_ABSORB_FULL : HEART_FULL;
-				if (!cfg.exactOthers && fill == 0.5f) {
-					tex = gold ? HEART_ABSORB_HALF : HEART_HALF;
-					fill = 1f;
-				}
+			Identifier tex = gold ? HEART_ABSORB_FULL : HEART_FULL;
+			if (!cfg.exactOthers && fill == 0.5f) {
+				tex = gold ? HEART_ABSORB_HALF : HEART_HALF;
+				fill = 1f;
 			}
 			final float w = HeartMath.cropPixels(fill);
-			final int c = color;
-			collector.order(1).submitCustomGeometry(poseStack, RenderTypes.text(tex), (pose, buf) ->
-				quad(buf, pose, x0, y0, w, w / 9f, c));
+			final Identifier texF = tex;
+			collector.order(1).submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buf) ->
+				quad(buf, pose, x0, y0, w, w / 9f, 0xFFFFFF));
 		}
 	}
 
+	/** Drawn the same way vanilla draws name tags: faint through walls, solid when visible, faint only when crouching. */
 	private static void lighthealth$number(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
-			CameraRenderState camera, LightHealthConfig cfg, float health, float max, float absorb, boolean hasName, boolean hasScore) {
-		double baseY;
-		float textY;
-		if (hasName) {
-			// Directly below the name (and below the server's score line if that's showing).
-			baseY = state.nameTagAttachment.y + 0.5;
-			textY = (float) (9 * 1.15) * (hasScore ? 2 : 1) / cfg.scale;
-		} else {
-			baseY = lighthealth$headY(state);
-			textY = -9;
-		}
-		poseStack.translate(0.0, baseY + cfg.height, 0.0);
-		poseStack.mulPose(camera.orientation);
-		float s = 0.025f * cfg.scale;
-		poseStack.scale(s, -s, s);
-
-		int hpColor = cfg.gradientNumber ? HeartMath.gradient(health / max, cfg.gradientStops()) : 0xFFFFFF;
-		MutableComponent text = Component.literal(String.format("%.2f", health)).withColor(hpColor);
-		if (absorb > 0f) {
-			int ac = cfg.gradientNumber ? cfg.absorptionRgb() : 0xFFFF55;
-			text.append(Component.literal(" +" + String.format("%.2f", absorb)).withColor(ac));
-		}
-		text.append(Component.literal(" ❤").withColor(hpColor));
-
+			LightHealthConfig cfg, float y, float health, float max, float absorb) {
+		int rgb = cfg.numberColor(health, max, absorb);
+		Component text = Component.literal(String.format("%.2f", health + absorb));
 		Font font = Minecraft.getInstance().font;
 		float x = -font.width(text) / 2f;
-		int bg = (int) (Minecraft.getInstance().options.getBackgroundOpacity(0.25f) * 255f) << 24;
-		collector.submitText(poseStack, x, textY, text.getVisualOrderText(), false, Font.DisplayMode.NORMAL,
-			FULL_BRIGHT, 0xFFFFFFFF, bg, 0);
+		int bg = cfg.numberBackground ? (int) (Minecraft.getInstance().options.getBackgroundOpacity(0.25f) * 255f) << 24 : 0;
+		int faint = 0x20000000 | rgb;
+		int solid = 0xFF000000 | rgb;
+		var seq = text.getVisualOrderText();
+		if (state.isDiscrete) {
+			collector.submitText(poseStack, x, y, seq, false, Font.DisplayMode.NORMAL, state.lightCoords, faint, bg, 0);
+		} else {
+			collector.submitText(poseStack, x, y, seq, false, Font.DisplayMode.SEE_THROUGH, state.lightCoords, faint, bg, 0);
+			collector.order(1).submitText(poseStack, x, y, seq, cfg.numberShadow, Font.DisplayMode.NORMAL, state.lightCoords, solid, 0, 0);
+		}
 	}
 
 	/** Draws a heart quad, cropped to width w (pixels) from the left with u up to uMax. */

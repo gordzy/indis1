@@ -40,18 +40,19 @@ public class LightHealthClient implements ClientModInitializer {
 		// Every keybind is unbound by default. Set them in the menu (Key binds...) or Options > Controls.
 		key("toggle", () -> flip("Health indicators", c -> c.enabled = !c.enabled, c -> c.enabled));
 		key("menu", () -> Minecraft.getInstance().setScreen(new LightHealthScreen(null)));
-		key("mode", () -> {
+		key("hearts", () -> flip("Hearts", c -> c.showHearts = !c.showHearts, c -> c.showHearts));
+		key("number", () -> flip("Number", c -> c.showNumber = !c.showNumber, c -> c.showNumber));
+		key("number_pos", () -> {
 			LightHealthConfig c = LightHealthConfig.get();
-			c.mode = c.mode == LightHealthConfig.Mode.HEARTS ? LightHealthConfig.Mode.NUMBER : LightHealthConfig.Mode.HEARTS;
+			c.numberAbove = !c.numberAbove;
 			LightHealthConfig.save();
-			bar("Display: " + (c.mode == LightHealthConfig.Mode.HEARTS ? "hearts" : "number"));
+			bar("Number: " + (c.numberAbove ? "above name" : "below name"));
 		});
 		key("mobs", () -> flip("Mobs", c -> c.showMobs = !c.showMobs, c -> c.showMobs));
 		key("invisible", () -> flip("Invisible (armour/glow)", c -> c.showInvisible = !c.showInvisible, c -> c.showInvisible));
 		key("belowname", () -> flip("Hide below-name", c -> c.hideBelowName = !c.hideBelowName, c -> c.hideBelowName));
 		key("exact_others", () -> flip("Exact health (others)", c -> c.exactOthers = !c.exactOthers, c -> c.exactOthers));
 		key("exact_self", () -> flip("Exact health (own bar)", c -> c.exactSelf = !c.exactSelf, c -> c.exactSelf));
-		key("gradient", () -> flip("Gradient hearts", c -> c.gradientHearts = !c.gradientHearts, c -> c.gradientHearts));
 		key("height_up", () -> nudge("Height", 0.05f, true));
 		key("height_down", () -> nudge("Height", -0.05f, true));
 		key("scale_up", () -> nudge("Scale", 0.05f, false));
@@ -72,10 +73,11 @@ public class LightHealthClient implements ClientModInitializer {
 				.executes(ctx -> { openMenuNextTick = true; return 1; })
 				.then(ClientCommandManager.literal("status").executes(ctx -> {
 					LightHealthConfig c = LightHealthConfig.get();
-					say(ctx, "enabled=" + c.enabled + " mode=" + c.mode + " height=" + c.height + " scale=" + c.scale
+					say(ctx, "enabled=" + c.enabled + " hearts=" + c.showHearts + " number=" + c.showNumber
+						+ " number-above=" + c.numberAbove + " per-row=" + c.heartsPerRow + " height=" + c.height + " scale=" + c.scale
 						+ " spacing=" + c.spacing + " invisible=" + c.showInvisible + " belowname-hidden=" + c.hideBelowName
 						+ " mobs=" + c.showMobs + " exact-others=" + c.exactOthers + " exact-self=" + c.exactSelf
-						+ " gradient-hearts=" + c.gradientHearts + " gradient-number=" + c.gradientNumber
+						+ " colour-by-health=" + c.gradientNumber
 						+ " mob-overrides=" + c.mobOverrides);
 					return 1;
 				}))
@@ -86,20 +88,31 @@ public class LightHealthClient implements ClientModInitializer {
 					say(ctx, "Health indicators " + (c.enabled ? "on" : "off"));
 					return 1;
 				}))
-				.then(ClientCommandManager.literal("mode")
-					.then(ClientCommandManager.literal("hearts").executes(ctx -> setMode(ctx, LightHealthConfig.Mode.HEARTS)))
-					.then(ClientCommandManager.literal("number").executes(ctx -> setMode(ctx, LightHealthConfig.Mode.NUMBER))))
+				.then(boolSetting("hearts", (c, v) -> c.showHearts = v))
+				.then(ClientCommandManager.literal("number")
+					.then(ClientCommandManager.literal("above").executes(ctx -> { LightHealthConfig.get().numberAbove = true; LightHealthConfig.save(); say(ctx, "Number above name"); return 1; }))
+					.then(ClientCommandManager.literal("below").executes(ctx -> { LightHealthConfig.get().numberAbove = false; LightHealthConfig.save(); say(ctx, "Number below name"); return 1; }))
+					.then(ClientCommandManager.argument("value", BoolArgumentType.bool()).executes(ctx -> {
+						LightHealthConfig.get().showNumber = BoolArgumentType.getBool(ctx, "value");
+						LightHealthConfig.save();
+						say(ctx, "Number " + (LightHealthConfig.get().showNumber ? "on" : "off"));
+						return 1;
+					})))
+				.then(ClientCommandManager.literal("perrow")
+					.then(ClientCommandManager.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 100)).executes(ctx -> {
+						LightHealthConfig.get().heartsPerRow = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "value");
+						LightHealthConfig.save();
+						say(ctx, "Hearts per row set to " + LightHealthConfig.get().heartsPerRow);
+						return 1;
+					})))
 				.then(floatSetting("height", -5f, 5f, (c, v) -> c.height = v))
-				.then(floatSetting("scale", 0.1f, 1.5f, (c, v) -> c.scale = v))
+				.then(floatSetting("size", 0.1f, 1.5f, (c, v) -> c.scale = v))
 				.then(floatSetting("spacing", 0f, 1.5f, (c, v) -> c.spacing = v))
 				.then(boolSetting("invisible", (c, v) -> c.showInvisible = v))
 				.then(boolSetting("belowname", (c, v) -> c.hideBelowName = v))
 				.then(ClientCommandManager.literal("exact")
 					.then(boolSetting("others", (c, v) -> c.exactOthers = v))
 					.then(boolSetting("self", (c, v) -> c.exactSelf = v)))
-				.then(ClientCommandManager.literal("gradient")
-					.then(boolSetting("hearts", (c, v) -> c.gradientHearts = v))
-					.then(boolSetting("number", (c, v) -> c.gradientNumber = v)))
 				.then(ClientCommandManager.literal("mobs")
 					.then(ClientCommandManager.literal("reset").executes(ctx -> {
 						LightHealthConfig.get().mobOverrides.clear();
@@ -185,13 +198,6 @@ public class LightHealthClient implements ClientModInitializer {
 				say(ctx, name + " set to " + v);
 				return 1;
 			}));
-	}
-
-	private static int setMode(CommandContext<FabricClientCommandSource> ctx, LightHealthConfig.Mode mode) {
-		LightHealthConfig.get().mode = mode;
-		LightHealthConfig.save();
-		say(ctx, "Display: " + (mode == LightHealthConfig.Mode.HEARTS ? "hearts" : "number"));
-		return 1;
 	}
 
 	private static int setMob(CommandContext<FabricClientCommandSource> ctx, Boolean value) {

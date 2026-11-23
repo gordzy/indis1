@@ -115,7 +115,7 @@ public final class LightHealthConfig {
 		scale = Math.max(0.1f, Math.min(1.5f, scale));
 		height = Math.max(-5.0f, Math.min(5.0f, height));
 		spacing = Math.max(0.0f, Math.min(1.5f, spacing));
-		heartsPerRow = Math.max(1, Math.min(100, heartsPerRow));
+		heartsPerRow = Math.max(10, Math.min(50, heartsPerRow));
 		numberScale = Math.max(0.5f, Math.min(2.0f, numberScale));
 		hudScale = Math.max(0.5f, Math.min(4.0f, hudScale));
 		hudX = Math.max(0f, Math.min(1f, hudX));

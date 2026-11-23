@@ -129,7 +129,7 @@ public class LightHealthClient implements ClientModInitializer {
 					.then(ClientCommandManager.literal("target").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.TARGET)))
 					.then(ClientCommandManager.literal("both").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.BOTH))))
 				.then(ClientCommandManager.literal("perrow")
-					.then(ClientCommandManager.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 100)).executes(ctx -> {
+					.then(ClientCommandManager.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(10, 50)).executes(ctx -> {
 						LightHealthConfig.get().heartsPerRow = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "value");
 						LightHealthConfig.save();
 						say(ctx, "Hearts per row set to " + LightHealthConfig.get().heartsPerRow);

@@ -137,14 +137,8 @@ public class LightHealthScreen extends Screen {
 			.setTooltip(Tooltip.create(Component.literal("When hearts overlap (low spacing), which side is drawn in front")));
 
 		y = top;
-		slider(colB, y, "Hearts per row", 1, 40, 1, c.heartsPerRow, v -> c.heartsPerRow = Math.round(v),
-			"How many hearts before starting a new row. Type an exact number in the box below."); y += GAP;
-		EditBox box = new EditBox(this.font, colB, y, W, H, Component.literal("Hearts per row"));
-		box.setValue(Integer.toString(c.heartsPerRow));
-		box.setFilter(s -> s.matches("\\d{0,3}"));
-		box.setResponder(s -> { if (!s.isEmpty()) c.heartsPerRow = Math.max(1, Math.min(100, Integer.parseInt(s))); });
-		box.setTooltip(Tooltip.create(Component.literal("Exact hearts per row (1-100)")));
-		addRenderableWidget(box); y += GAP;
+		slider(colB, y, "Hearts per row", 10, 50, 1, c.heartsPerRow, v -> c.heartsPerRow = Math.round(v),
+			"How many hearts before starting a new row (10-50). Absorption carries on along the same row until it's full."); y += GAP;
 		toggle(colB, y, "Exact health", c.exactOthers, v -> c.exactOthers = v,
 			"Hearts fill to the exact health: 1 HP = half a heart, 0.4 HP = 40% of the half");
 
@@ -355,15 +349,8 @@ public class LightHealthScreen extends Screen {
 		float t = 0.025f * P; // GUI pixels per name-tag pixel
 
 		if (previewPlayer != null) {
-			// Follows the mouse while you hover it, otherwise slowly turns side to side.
-			boolean hover = Math.abs(mouseX - cx) < P && mouseY > feetY - 2.0f * P && mouseY < feetY;
-			float lookX, lookY;
-			if (hover) { lookX = mouseX; lookY = mouseY; }
-			else {
-				double s = System.currentTimeMillis() / 2500.0;
-				lookX = cx + (float) Math.sin(s) * 3 * P;
-				lookY = feetY - 1.6f * P;
-			}
+			// Always looks toward your cursor.
+			float lookX = mouseX, lookY = mouseY;
 			InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (cx - P), (int) (feetY - 2.0f * P), (int) (cx + P),
 				(int) (feetY + 0.1f * P), (int) P, 0.0625f, lookX, lookY, previewPlayer);
 		}

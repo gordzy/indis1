@@ -23,15 +23,3 @@ jobs:
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
-      - name: diag
-        if: always()
-        run: |
-          find ~/.gradle/caches .gradle -name "*.jar" 2>/dev/null | grep -i minecraft | grep -v sources | head -20
-          for J in $(find ~/.gradle/caches .gradle -name "*.jar" 2>/dev/null | grep -i minecraft | grep -v sources); do
-            if unzip -l "$J" | grep -q "client/renderer/entity/LivingEntityRenderer.class"; then
-              echo "USING $J"
-              unzip -l "$J" | grep -iE "RenderTypes?\.class|rendertype/" | head -30
-              for c in $(unzip -l "$J" | grep -oE "net/minecraft/client/renderer/[a-z/]*RenderTypes?\.class"); do echo "== $c"; javap -cp "$J" ${c%.class} | grep -iE "text" | head -20; done
-              break
-            fi
-          done

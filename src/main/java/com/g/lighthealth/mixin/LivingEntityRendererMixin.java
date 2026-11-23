@@ -5,7 +5,7 @@ import com.g.lighthealth.LightHealthConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -113,7 +113,7 @@ public abstract class LivingEntityRendererMixin {
 				float y0 = -(row * 9) - 9;
 				final Identifier texF = tex;
 
-				collector.submitCustomGeometry(poseStack, RenderType.textSeeThrough(texF), (pose, buffer) ->
+				collector.submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buffer) ->
 					quad(buffer, pose, x0, y0));
 			}
 		}

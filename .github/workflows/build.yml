@@ -33,3 +33,13 @@ jobs:
           cd /tmp/dist && git init -q -b dist && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" dist
+      - name: diag
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name "minecraft-merged-1.21.11*.jar" | grep -v sources | head -1)
+          A=$(find ~/.gradle/caches -name "authlib-*.jar" | head -1)
+          for c in net.minecraft.client.player.AbstractClientPlayer net.minecraft.client.player.RemotePlayer net.minecraft.client.resources.SkinManager net.minecraft.world.entity.player.PlayerSkin net.minecraft.client.gui.screens.inventory.InventoryScreen net.minecraft.world.item.component.ResolvableProfile net.minecraft.world.entity.MobCategory net.minecraft.client.gui.components.AbstractWidget; do echo "=== $c"; javap -cp "$J:$A" "$c" | grep -vE "^\s*$" | grep -iE "public|static" | head -45; done
+          echo "=== GameProfile"; javap -cp "$A" com.mojang.authlib.GameProfile | head -20
+          echo "=== Minecraft services"; javap -cp "$J:$A" net.minecraft.client.Minecraft | grep -iE "skin|profile|services|session" | head
+          echo "=== EntityType getCategory"; javap -cp "$J" net.minecraft.world.entity.EntityType | grep -iE "category|getDescription" | head
+          echo "=== Font.DisplayMode"; javap -cp "$J" 'net.minecraft.client.gui.Font$DisplayMode' | head

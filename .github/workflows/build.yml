@@ -33,3 +33,16 @@ jobs:
           cd /tmp/dist && git init -q -b dist && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" dist
+      - name: diag
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name "minecraft-merged-1.21.11*.jar" | grep -v sources | head -1)
+          echo "=== EntityRenderer"; javap -p -cp "$J" net.minecraft.client.renderer.entity.EntityRenderer | grep -iE "nametag|NameTag"
+          echo "=== AvatarRenderer"; javap -p -cp "$J" net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -iE "nametag|NameTag|extract"
+          echo "=== AvatarRenderer submitNameTag code"; javap -p -c -cp "$J" net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -A30 "submitNameTag(" | grep -E "invoke|ldc|dconst|getfield" | head -20
+          echo "=== Avatar"; javap -p -cp "$J" net.minecraft.world.entity.Avatar | grep -iE "custom|modelpart|ModelPart"
+          echo "=== Player modelpart"; javap -p -cp "$J" net.minecraft.world.entity.player.Player | grep -iE "modelpart|ModelPart"
+          echo "=== AbstractClientPlayer"; javap -p -cp "$J" net.minecraft.client.player.AbstractClientPlayer | grep -iE "modelpart|ModelPart"
+          F=$(find ~/.gradle/caches -name "fabric-rendering-v1*.jar" | grep -v sources | head -3); echo "$F"
+          for f in $F; do unzip -l $f | grep -iE "HudRenderCallback|HudElementRegistry|HudElement.class" ; done
+          E=$(find ~/.gradle/caches -name "fabric-events-interaction-v0*.jar" | grep -v sources | head -1); unzip -l $E | grep -i "AttackEntity"

@@ -345,14 +345,10 @@ public class LightHealthScreen extends Screen {
 		int slots = HeartMath.slots(max, absorb);
 		IndicatorLayout l = IndicatorLayout.compute(c, true, hasScore, this.font.width(num), slots);
 
-		// Work out the stack height so the whole thing fits under the menu.
-		int rows = Math.max(1, (slots + c.heartsPerRow - 1) / c.heartsPerRow);
-		double stackTop = l.nameTop;
-		if (l.showNumber) stackTop = Math.max(stackTop, l.numberTop);
-		if (l.showHearts) stackTop = Math.max(stackTop, l.heartsBottom + rows * 10 * 0.025 * c.scale);
-		double totalBlocks = 2.3 + Math.max(0, stackTop) + 0.1;
+		// Fixed size: it only depends on the space under the menu, never on what's being previewed,
+		// so it doesn't jump around when absorption adds a row.
 		int areaTop = menuBottom + 4, areaBottom = this.height - 32;
-		float P = (float) Math.max(18, Math.min(110, (areaBottom - areaTop) / totalBlocks));
+		float P = (float) Math.max(14, Math.min(75, (areaBottom - areaTop) / 3.3 * 0.67));
 		int cx = this.width / 2;
 		float feetY = areaBottom - 2;
 		float anchorY = feetY - 2.3f * P;

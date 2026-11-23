@@ -36,6 +36,12 @@ public class PreviewPlayer extends RemotePlayer {
 		}
 	}
 
+	/** Show every outer skin layer (hat, jacket, sleeves, trousers). */
+	@Override
+	public boolean isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart part) {
+		return true;
+	}
+
 	@Override
 	public PlayerSkin getSkin() {
 		PlayerSkin s = loadedSkin;

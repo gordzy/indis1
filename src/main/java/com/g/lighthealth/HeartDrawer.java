@@ -30,7 +30,7 @@ public final class HeartDrawer {
 	}
 
 	/** Menu preview: hearts with the current settings, bottom-centred at (cx, bottomY). Returns the height used. */
-	public static int drawPreview(GuiGraphics g, LightHealthConfig cfg, int cx, int bottomY, float health, float max, float absorb) {
+	public static int drawPreview(GuiGraphics g, LightHealthConfig cfg, float cx, float bottomY, float health, float max, float absorb, float sc) {
 		int total = HeartMath.slots(max, absorb);
 		int base = HeartMath.baseSlots(max);
 		int perRowCfg = cfg.heartsPerRow;
@@ -38,7 +38,6 @@ public final class HeartDrawer {
 		int rows = (total + perRowCfg - 1) / perRowCfg;
 		float step = 8f * cfg.spacing;
 		float widthPx = (perRow - 1) * step + 9;
-		float sc = cfg.scale;
 
 		var pose = g.pose();
 		pose.pushMatrix();

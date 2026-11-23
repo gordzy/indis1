@@ -35,12 +35,36 @@ public final class LightHealthConfig {
 	public boolean exactOthers = false;
 
 	// Number
-	public boolean numberAbove = false;
+	public enum NumberPos {
+		BELOW_NAME("Below name"), ABOVE_NAME("Above name"), ABOVE_HEARTS("Above hearts"),
+		LEFT_OF_HEARTS("Left of hearts"), RIGHT_OF_HEARTS("Right of hearts");
+		public final String label;
+		NumberPos(String l) { label = l; }
+		public boolean besideHearts() { return this == LEFT_OF_HEARTS || this == RIGHT_OF_HEARTS; }
+		public boolean needsHearts() { return this == ABOVE_HEARTS || besideHearts(); }
+	}
+	public NumberPos numberPos = NumberPos.BELOW_NAME;
+	/** 0.5 to 2.0, 1.0 = name-tag size. */
+	public float numberScale = 1.0f;
+	/** When the number is left/right of the hearts, centre the hearts + number together. */
+	public boolean centreWithNumber = true;
 	public boolean numberBackground = true;
 	public boolean numberShadow = true;
 	public boolean gradientNumber = true;
 	public String gradientColors = DEFAULT_GRADIENT;
 	public String absorptionColor = DEFAULT_ABSORPTION;
+
+	// On-screen number
+	public enum HudMode {
+		OFF("Off"), SELF("You"), TARGET("Last hit"), BOTH("You + last hit");
+		public final String label;
+		HudMode(String l) { label = l; }
+	}
+	public HudMode hudMode = HudMode.OFF;
+	/** Top-left of the on-screen number, as a fraction of the screen. */
+	public float hudX = 0.52f;
+	public float hudY = 0.55f;
+	public float hudScale = 1.5f;
 
 	// Mobs
 	public boolean showMobs = true;
@@ -66,6 +90,8 @@ public final class LightHealthConfig {
 		if (instance.mobOverrides == null) instance.mobOverrides = new HashMap<>();
 		if (instance.gradientColors == null || instance.gradientColors.isBlank()) instance.gradientColors = DEFAULT_GRADIENT;
 		if (instance.absorptionColor == null) instance.absorptionColor = DEFAULT_ABSORPTION;
+		if (instance.numberPos == null) instance.numberPos = NumberPos.BELOW_NAME;
+		if (instance.hudMode == null) instance.hudMode = HudMode.OFF;
 		save();
 	}
 
@@ -88,6 +114,10 @@ public final class LightHealthConfig {
 		height = Math.max(-5.0f, Math.min(5.0f, height));
 		spacing = Math.max(0.0f, Math.min(1.5f, spacing));
 		heartsPerRow = Math.max(1, Math.min(100, heartsPerRow));
+		numberScale = Math.max(0.5f, Math.min(2.0f, numberScale));
+		hudScale = Math.max(0.5f, Math.min(4.0f, hudScale));
+		hudX = Math.max(0f, Math.min(1f, hudX));
+		hudY = Math.max(0f, Math.min(1f, hudY));
 	}
 
 	public boolean isMobShown(String id) {
@@ -128,6 +158,15 @@ public final class LightHealthConfig {
 		s = s.trim().replace("#", "");
 		if (!s.matches("[0-9a-fA-F]{6}")) return null;
 		return Integer.parseInt(s, 16);
+	}
+
+	/** The number position actually used: hearts-relative positions fall back to above the name when hearts are off. */
+	public NumberPos effectiveNumberPos() {
+		return (!showHearts && numberPos.needsHearts()) ? NumberPos.ABOVE_NAME : numberPos;
+	}
+
+	public static String format(float health, float absorb) {
+		return String.format("%.2f", health + HeartMath.absorb(absorb));
 	}
 
 	/** Number colour: absorption colour while they have any absorption, otherwise the health gradient. */

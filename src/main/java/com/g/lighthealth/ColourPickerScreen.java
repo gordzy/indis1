@@ -36,8 +36,8 @@ public class ColourPickerScreen extends Screen {
 		int sw = 20, perRow = 9;
 		for (int i = 0; i < PRESETS.length; i++) {
 			final int col = PRESETS[i];
-			addRenderableWidget(Button.builder(Component.literal("██").withColor(col), b -> { rgb = col; rebuildWidgets(); })
-				.bounds(x + (i % perRow) * (sw + 2), y + (i / perRow) * 22, sw, 20).build());
+			addRenderableWidget(new ColourSwatch(x + (i % perRow) * (sw + 2), y + (i / perRow) * 22, 20, col, col == rgb,
+				String.format("#%06X", col), () -> { rgb = col; rebuildWidgets(); }));
 		}
 		y += 50;
 		addRenderableWidget(new Channel(x, y, w, "Red", 16)); y += 22;

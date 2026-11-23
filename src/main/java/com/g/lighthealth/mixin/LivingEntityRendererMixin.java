@@ -2,6 +2,7 @@ package com.g.lighthealth.mixin;
 
 import com.g.lighthealth.HealthHolder;
 import com.g.lighthealth.HeartMath;
+import com.g.lighthealth.IndicatorLayout;
 import com.g.lighthealth.LightHealthConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -72,51 +73,40 @@ public abstract class LivingEntityRendererMixin {
 		float absorb = HeartMath.absorb(h.lighthealth$absorption());
 
 		boolean hasName = state.nameTag != null && state.nameTagAttachment != null;
-		boolean hasScore = state instanceof AvatarRenderState avatar && avatar.scoreText != null;
+		boolean hasScore = hasName && state instanceof AvatarRenderState avatar && avatar.scoreText != null;
 
-		// Everything is laid out in name-tag text pixels (1px = 0.025 blocks, +y = down), from an anchor point.
-		// With a name tag the anchor matches vanilla; without one it sits just above the head.
-		double anchorY;
-		float topLine; // y of the highest text line drawn so far
-		Float numberY = null;
-		if (hasName) {
-			anchorY = state.nameTagAttachment.y + 0.5;
-			float nameY = hasScore ? -LINE_PX : 0f;
-			topLine = nameY;
-			if (cfg.showNumber) {
-				if (cfg.numberAbove) { numberY = nameY - LINE_PX; topLine = numberY; }
-				else numberY = LINE_PX; // below the name, or below the server's score line
-			}
-		} else {
-			// Invisible players' heads poke out of the hitbox, so lift a bit more there.
-			anchorY = state.boundingBoxHeight + 0.15 + (state.isInvisible ? 0.15 : 0.0);
-			topLine = 9f; // nothing drawn yet: hearts start right at the anchor
-			if (cfg.showNumber) { numberY = -9f; topLine = numberY; }
-		}
+		Font font = Minecraft.getInstance().font;
+		Component text = Component.literal(LightHealthConfig.format(health, absorb));
+		int total = HeartMath.slots(max, absorb);
+		IndicatorLayout l = IndicatorLayout.compute(cfg, hasName, hasScore, font.width(text), total);
 
-		if (numberY != null) {
+		// Anchor: where vanilla draws the name from, or just above the head when there's no name tag.
+		// Invisible players' heads poke out of the hitbox, so lift a bit more there.
+		double anchorY = hasName ? state.nameTagAttachment.y + 0.5
+			: state.boundingBoxHeight + 0.15 + (state.isInvisible ? 0.15 : 0.0);
+
+		if (l.showNumber) {
+			float ns = cfg.numberScale;
 			poseStack.pushPose();
-			poseStack.translate(0.0, anchorY, 0.0);
+			poseStack.translate(0.0, anchorY + l.numberTop, 0.0);
 			poseStack.mulPose(camera.orientation);
-			poseStack.scale(0.025f, -0.025f, 0.025f);
-			lighthealth$number(state, poseStack, collector, cfg, numberY, health, max, absorb);
+			poseStack.scale(0.025f * ns, -0.025f * ns, 0.025f * ns);
+			float x = (float) (l.numberLeft / (0.025 * ns));
+			lighthealth$number(state, poseStack, collector, cfg, text, x, health, max, absorb);
 			poseStack.popPose();
 		}
 
-		if (cfg.showHearts) {
-			// Bottom of the hearts sits a little above the highest text line.
-			double heartsY = topLine == 9f ? anchorY : anchorY - topLine * 0.025 + 0.05;
+		if (l.showHearts) {
 			poseStack.pushPose();
-			poseStack.translate(0.0, heartsY + cfg.height, 0.0);
+			poseStack.translate(0.0, anchorY + l.heartsBottom, 0.0);
 			poseStack.mulPose(camera.orientation);
+			poseStack.translate(l.heartsCentreX, 0.0, 0.0);
 			float s = 0.025f * cfg.scale;
 			poseStack.scale(s, -s, s);
 			lighthealth$hearts(poseStack, collector, cfg, health, max, absorb);
 			poseStack.popPose();
 		}
 	}
-
-	private static final float LINE_PX = 9 * 1.15f; // one name-tag line
 
 	private static void lighthealth$hearts(PoseStack poseStack, SubmitNodeCollector collector, LightHealthConfig cfg,
 			float health, float max, float absorb) {
@@ -155,20 +145,17 @@ public abstract class LivingEntityRendererMixin {
 
 	/** Drawn the same way vanilla draws name tags: faint through walls, solid when visible, faint only when crouching. */
 	private static void lighthealth$number(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
-			LightHealthConfig cfg, float y, float health, float max, float absorb) {
+			LightHealthConfig cfg, Component text, float x, float health, float max, float absorb) {
 		int rgb = cfg.numberColor(health, max, absorb);
-		Component text = Component.literal(String.format("%.2f", health + absorb));
-		Font font = Minecraft.getInstance().font;
-		float x = -font.width(text) / 2f;
 		int bg = cfg.numberBackground ? (int) (Minecraft.getInstance().options.getBackgroundOpacity(0.25f) * 255f) << 24 : 0;
 		int faint = 0x20000000 | rgb;
 		int solid = 0xFF000000 | rgb;
 		var seq = text.getVisualOrderText();
 		if (state.isDiscrete) {
-			collector.submitText(poseStack, x, y, seq, false, Font.DisplayMode.NORMAL, state.lightCoords, faint, bg, 0);
+			collector.submitText(poseStack, x, 0f, seq, false, Font.DisplayMode.NORMAL, state.lightCoords, faint, bg, 0);
 		} else {
-			collector.submitText(poseStack, x, y, seq, false, Font.DisplayMode.SEE_THROUGH, state.lightCoords, faint, bg, 0);
-			collector.order(1).submitText(poseStack, x, y, seq, cfg.numberShadow, Font.DisplayMode.NORMAL, state.lightCoords, solid, 0, 0);
+			collector.submitText(poseStack, x, 0f, seq, false, Font.DisplayMode.SEE_THROUGH, state.lightCoords, faint, bg, 0);
+			collector.order(1).submitText(poseStack, x, 0f, seq, cfg.numberShadow, Font.DisplayMode.NORMAL, state.lightCoords, solid, 0, 0);
 		}
 	}
 

@@ -30,6 +30,7 @@ public class LightHealthClient implements ClientModInitializer {
 	private static final List<Runnable> KEY_ACTIONS = new ArrayList<>();
 	private static final List<KeyMapping> KEYS = new ArrayList<>();
 	private static boolean openMenuNextTick = false;
+	private static boolean openHudEditNextTick = false;
 	private static KeyMapping.Category category;
 
 	@Override
@@ -44,10 +45,19 @@ public class LightHealthClient implements ClientModInitializer {
 		key("number", () -> flip("Number", c -> c.showNumber = !c.showNumber, c -> c.showNumber));
 		key("number_pos", () -> {
 			LightHealthConfig c = LightHealthConfig.get();
-			c.numberAbove = !c.numberAbove;
+			var v = LightHealthConfig.NumberPos.values();
+			c.numberPos = v[(c.numberPos.ordinal() + 1) % v.length];
 			LightHealthConfig.save();
-			bar("Number: " + (c.numberAbove ? "above name" : "below name"));
+			bar("Number: " + c.numberPos.label.toLowerCase());
 		});
+		key("hud", () -> {
+			LightHealthConfig c = LightHealthConfig.get();
+			var v = LightHealthConfig.HudMode.values();
+			c.hudMode = v[(c.hudMode.ordinal() + 1) % v.length];
+			LightHealthConfig.save();
+			bar("On-screen number: " + c.hudMode.label.toLowerCase());
+		});
+		key("hud_edit", () -> Minecraft.getInstance().setScreen(new HudEditScreen(null)));
 		key("mobs", () -> flip("Mobs", c -> c.showMobs = !c.showMobs, c -> c.showMobs));
 		key("invisible", () -> flip("Invisible (armour/glow)", c -> c.showInvisible = !c.showInvisible, c -> c.showInvisible));
 		key("belowname", () -> flip("Hide below-name", c -> c.hideBelowName = !c.hideBelowName, c -> c.hideBelowName));
@@ -58,9 +68,19 @@ public class LightHealthClient implements ClientModInitializer {
 		key("scale_up", () -> nudge("Scale", 0.05f, false));
 		key("scale_down", () -> nudge("Scale", -0.05f, false));
 
+		net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> HudNumber.render(g));
+		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide() && entity instanceof LivingEntity le) HudNumber.onHit(le);
+			return net.minecraft.world.InteractionResult.PASS;
+		});
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			for (int i = 0; i < KEYS.size(); i++) {
 				while (KEYS.get(i).consumeClick()) KEY_ACTIONS.get(i).run();
+			}
+			if (openHudEditNextTick) {
+				openHudEditNextTick = false;
+				client.setScreen(new HudEditScreen(null));
 			}
 			if (openMenuNextTick) {
 				openMenuNextTick = false;
@@ -74,7 +94,7 @@ public class LightHealthClient implements ClientModInitializer {
 				.then(ClientCommandManager.literal("status").executes(ctx -> {
 					LightHealthConfig c = LightHealthConfig.get();
 					say(ctx, "enabled=" + c.enabled + " hearts=" + c.showHearts + " number=" + c.showNumber
-						+ " number-above=" + c.numberAbove + " per-row=" + c.heartsPerRow + " height=" + c.height + " scale=" + c.scale
+						+ " number-position=" + c.numberPos + " number-size=" + c.numberScale + " hud=" + c.hudMode + " per-row=" + c.heartsPerRow + " height=" + c.height + " scale=" + c.scale
 						+ " spacing=" + c.spacing + " invisible=" + c.showInvisible + " belowname-hidden=" + c.hideBelowName
 						+ " mobs=" + c.showMobs + " exact-others=" + c.exactOthers + " exact-self=" + c.exactSelf
 						+ " colour-by-health=" + c.gradientNumber
@@ -90,14 +110,24 @@ public class LightHealthClient implements ClientModInitializer {
 				}))
 				.then(boolSetting("hearts", (c, v) -> c.showHearts = v))
 				.then(ClientCommandManager.literal("number")
-					.then(ClientCommandManager.literal("above").executes(ctx -> { LightHealthConfig.get().numberAbove = true; LightHealthConfig.save(); say(ctx, "Number above name"); return 1; }))
-					.then(ClientCommandManager.literal("below").executes(ctx -> { LightHealthConfig.get().numberAbove = false; LightHealthConfig.save(); say(ctx, "Number below name"); return 1; }))
+					.then(floatSetting("size", 0.5f, 2.0f, (c, v) -> c.numberScale = v))
+					.then(ClientCommandManager.literal("below").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.BELOW_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.BELOW_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommandManager.literal("above").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommandManager.literal("above_hearts").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_HEARTS.label.toLowerCase()); return 1; }))
+					.then(ClientCommandManager.literal("left").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_HEARTS.label.toLowerCase()); return 1; }))
+					.then(ClientCommandManager.literal("right").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_HEARTS.label.toLowerCase()); return 1; }))
 					.then(ClientCommandManager.argument("value", BoolArgumentType.bool()).executes(ctx -> {
 						LightHealthConfig.get().showNumber = BoolArgumentType.getBool(ctx, "value");
 						LightHealthConfig.save();
 						say(ctx, "Number " + (LightHealthConfig.get().showNumber ? "on" : "off"));
 						return 1;
 					})))
+				.then(ClientCommandManager.literal("hud")
+					.then(ClientCommandManager.literal("edit").executes(ctx -> { openHudEditNextTick = true; return 1; }))
+					.then(ClientCommandManager.literal("off").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.OFF)))
+					.then(ClientCommandManager.literal("self").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.SELF)))
+					.then(ClientCommandManager.literal("target").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.TARGET)))
+					.then(ClientCommandManager.literal("both").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.BOTH))))
 				.then(ClientCommandManager.literal("perrow")
 					.then(ClientCommandManager.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 100)).executes(ctx -> {
 						LightHealthConfig.get().heartsPerRow = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "value");
@@ -198,6 +228,13 @@ public class LightHealthClient implements ClientModInitializer {
 				say(ctx, name + " set to " + v);
 				return 1;
 			}));
+	}
+
+	private static int hud(CommandContext<FabricClientCommandSource> ctx, LightHealthConfig.HudMode m) {
+		LightHealthConfig.get().hudMode = m;
+		LightHealthConfig.save();
+		say(ctx, "On-screen number: " + m.label.toLowerCase());
+		return 1;
 	}
 
 	private static int setMob(CommandContext<FabricClientCommandSource> ctx, Boolean value) {

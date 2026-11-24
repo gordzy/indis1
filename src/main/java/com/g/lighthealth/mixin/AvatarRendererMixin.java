@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Clears the scoreboard "below name" text if asked, and adds the number to the name tag for left/right of name. */
+/** Clears the scoreboard "below name" text if asked. */
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
@@ -17,6 +17,5 @@ public abstract class AvatarRendererMixin {
 		if (LightHealthConfig.get().hideBelowName) {
 			state.scoreText = null;
 		}
-		com.g.lighthealth.NameTagNumber.apply(state);
 	}
 }

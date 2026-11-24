@@ -15,5 +15,6 @@
   "key.lighthealth.number": "Toggle number",
   "key.lighthealth.number_pos": "Cycle number position",
   "key.lighthealth.hud": "Cycle on-screen number",
-  "key.lighthealth.hud_edit": "Move on-screen number"
+  "key.lighthealth.hud_edit": "Move on-screen number",
+  "key.lighthealth.popups": "Toggle damage popups"
 }

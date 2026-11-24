@@ -58,6 +58,29 @@ public final class LightHealthConfig {
 	public String gradientColors = DEFAULT_GRADIENT;
 	public String absorptionColor = DEFAULT_ABSORPTION;
 
+	/** Extra gap between the name and a number beside it, in name-tag pixels (helps clear client icons). */
+	public float nameGap = 2f;
+
+	// Damage popups
+	public boolean popups = true;
+	public String popupColor = "FF5555";
+	public boolean popupHeal = false;
+	public String popupHealColor = "55FF55";
+	public float popupScale = 1.0f;
+	public boolean popupBold = true;
+	public boolean popupShadow = true;
+	/** Where they start, as a fraction of the target's height (1.0 = top of head). */
+	public float popupHeight = 0.8f;
+	/** Random sideways spread in blocks. */
+	public float popupSpread = 0.5f;
+	/** How far they float up, in blocks. */
+	public float popupRise = 0.6f;
+	/** Seconds on screen. */
+	public float popupDuration = 1.0f;
+	public int popupDecimals = 1;
+	/** Only show popups on things you hit. */
+	public boolean popupOnlyMine = false;
+
 	// On-screen number
 	public enum HudMode {
 		OFF("Off"), SELF("You"), TARGET("Last hit"), BOTH("You + last hit");
@@ -98,6 +121,8 @@ public final class LightHealthConfig {
 		if (instance.absorptionColor == null) instance.absorptionColor = DEFAULT_ABSORPTION;
 		if (instance.numberPos == null) instance.numberPos = NumberPos.ABOVE_NAME;
 		if (instance.hudMode == null) instance.hudMode = HudMode.OFF;
+		if (instance.popupColor == null) instance.popupColor = "FF5555";
+		if (instance.popupHealColor == null) instance.popupHealColor = "55FF55";
 		save();
 	}
 
@@ -122,6 +147,13 @@ public final class LightHealthConfig {
 		heartsPerRow = Math.max(10, Math.min(50, heartsPerRow));
 		numberScale = Math.max(0.5f, Math.min(2.0f, numberScale));
 		hudScale = Math.max(0.5f, Math.min(4.0f, hudScale));
+		nameGap = Math.max(0f, Math.min(40f, nameGap));
+		popupScale = Math.max(0.5f, Math.min(3f, popupScale));
+		popupHeight = Math.max(0f, Math.min(1.5f, popupHeight));
+		popupSpread = Math.max(0f, Math.min(1.5f, popupSpread));
+		popupRise = Math.max(0f, Math.min(2f, popupRise));
+		popupDuration = Math.max(0.3f, Math.min(3f, popupDuration));
+		popupDecimals = Math.max(0, Math.min(2, popupDecimals));
 		hudX = Math.max(0f, Math.min(1f, hudX));
 		hudY = Math.max(0f, Math.min(1f, hudY));
 	}
@@ -154,6 +186,9 @@ public final class LightHealthConfig {
 		}
 		gradientColors = sb.toString();
 	}
+
+	public int popupRgb() { Integer c = parseHex(popupColor); return c != null ? c : 0xFF5555; }
+	public int popupHealRgb() { Integer c = parseHex(popupHealColor); return c != null ? c : 0x55FF55; }
 
 	public int absorptionRgb() {
 		Integer c = parseHex(absorptionColor);

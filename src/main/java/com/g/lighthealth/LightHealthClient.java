@@ -57,6 +57,7 @@ public class LightHealthClient implements ClientModInitializer {
 			LightHealthConfig.save();
 			bar("On-screen number: " + c.hudMode.label.toLowerCase());
 		});
+		key("popups", () -> flip("Damage popups", c -> c.popups = !c.popups, c -> c.popups));
 		key("hud_edit", () -> Minecraft.getInstance().setScreen(new HudEditScreen(null)));
 		key("mobs", () -> flip("Mobs", c -> c.showMobs = !c.showMobs, c -> c.showMobs));
 		key("invisible", () -> flip("Invisible (armour/glow)", c -> c.showInvisible = !c.showInvisible, c -> c.showInvisible));
@@ -70,11 +71,12 @@ public class LightHealthClient implements ClientModInitializer {
 
 		net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> HudNumber.render(g));
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (level.isClientSide() && entity instanceof LivingEntity le) HudNumber.onHit(le);
+			if (level.isClientSide() && entity instanceof LivingEntity le) { HudNumber.onHit(le); DamagePopups.onHit(le); }
 			return net.minecraft.world.InteractionResult.PASS;
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			DamagePopups.tick(client);
 			for (int i = 0; i < KEYS.size(); i++) {
 				while (KEYS.get(i).consumeClick()) KEY_ACTIONS.get(i).run();
 			}
@@ -123,6 +125,7 @@ public class LightHealthClient implements ClientModInitializer {
 						say(ctx, "Number " + (LightHealthConfig.get().showNumber ? "on" : "off"));
 						return 1;
 					})))
+				.then(boolSetting("popups", (c, v) -> c.popups = v))
 				.then(ClientCommandManager.literal("hud")
 					.then(ClientCommandManager.literal("edit").executes(ctx -> { openHudEditNextTick = true; return 1; }))
 					.then(ClientCommandManager.literal("off").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.OFF)))

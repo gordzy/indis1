@@ -16,4 +16,8 @@ public interface HealthHolder {
 	boolean lighthealth$show();
 
 	boolean lighthealth$mob();
+
+	void lighthealth$setId(int id);
+
+	int lighthealth$id();
 }

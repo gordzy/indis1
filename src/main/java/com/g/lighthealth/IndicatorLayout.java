@@ -21,8 +21,6 @@ public final class IndicatorLayout {
 	public double heartsBottom, heartsCentreX;
 	/** Top edges of the server below-name line and the name. */
 	public double scoreTop, nameTop;
-	/** -1 / 1 when the number is part of the name tag (left / right), 0 otherwise. */
-	public int numberInName;
 
 	public static IndicatorLayout compute(LightHealthConfig c, boolean hearts, boolean number, boolean hasName, boolean hasScore,
 			int numberTextPx, int nameTextPx, int totalHearts) {
@@ -52,9 +50,12 @@ public final class IndicatorLayout {
 				l.numberTop = top + GAP / 2 + numH;
 				top = l.numberTop;
 			} else if (l.showNumber && pos.besideName()) {
-				// The number is part of the name tag's text itself (see NameTagNumber), so nothing to draw here.
-				l.showNumber = false;
-				l.numberInName = pos.left() ? -1 : 1;
+				// Level with the name, just outside it. The name and hearts don't move.
+				l.numberTop = l.nameTop - TEXT / 2 + numH / 2;
+				double nameHalf = nameTextPx * 0.025 / 2 + 0.025; // + the name tag's background edge
+				double gap = 0.05 + c.nameGap * 0.025;
+				l.numberLeft = pos.left() ? -nameHalf - gap - numW : nameHalf + gap;
+				top = Math.max(top, l.numberTop);
 			}
 		} else {
 			// No name tag: start just above the head.

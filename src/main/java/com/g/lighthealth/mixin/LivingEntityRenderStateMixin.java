@@ -12,6 +12,7 @@ public class LivingEntityRenderStateMixin implements HealthHolder {
 	@Unique private float lighthealth$absorption;
 	@Unique private boolean lighthealth$show;
 	@Unique private boolean lighthealth$mob;
+	@Unique private int lighthealth$id = -1;
 
 	@Override
 	public void lighthealth$set(float health, float maxHealth, float absorption, boolean show, boolean mob) {
@@ -27,4 +28,6 @@ public class LivingEntityRenderStateMixin implements HealthHolder {
 	@Override public float lighthealth$absorption() { return lighthealth$absorption; }
 	@Override public boolean lighthealth$show() { return lighthealth$show; }
 	@Override public boolean lighthealth$mob() { return lighthealth$mob; }
+	@Override public void lighthealth$setId(int id) { this.lighthealth$id = id; }
+	@Override public int lighthealth$id() { return lighthealth$id; }
 }

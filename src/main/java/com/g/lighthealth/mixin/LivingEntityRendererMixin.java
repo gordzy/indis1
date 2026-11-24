@@ -53,6 +53,8 @@ public abstract class LivingEntityRendererMixin {
 		}
 		((HealthHolder) state).lighthealth$set(entity.getHealth(), entity.getMaxHealth(), entity.getAbsorptionAmount(), show,
 			entity instanceof Mob);
+		// Players are handled after AvatarRenderer fills in their name tag.
+		if (!(state instanceof AvatarRenderState)) com.g.lighthealth.NameTagNumber.apply(state);
 	}
 
 	private static boolean lighthealth$wearsArmor(LivingEntity entity) {

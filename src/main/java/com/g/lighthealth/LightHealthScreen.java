@@ -151,9 +151,9 @@ public class LightHealthScreen extends Screen {
 		slider(colA, y, "Size", 0.5, 2.0, 0.05, c.numberScale, v -> c.numberScale = v, "1.00 = name-tag size"); y += GAP;
 		CycleButton<Boolean> centre = CycleButton.onOffBuilder(c.centreWithNumber)
 			.create(colA, y, W, H, Component.literal("Centre"), (b, v) -> c.centreWithNumber = v);
-		centre.setTooltip(Tooltip.create(Component.literal("Number beside the hearts or name: centre everything together "
-			+ "instead of keeping the hearts centred")));
-		centre.active = c.numberPos.besideHearts() || c.numberPos.besideName();
+		centre.setTooltip(Tooltip.create(Component.literal("Number beside the hearts: centre the hearts and number together "
+			+ "instead of keeping the hearts centred. (Beside the name, the number is part of the name tag, so it's always centred.)")));
+		centre.active = c.numberPos.besideHearts();
 		addRenderableWidget(centre); y += GAP;
 		toggle(colA, y, "Background", c.numberBackground, v -> c.numberBackground = v, "Dark box behind the number, like name tags"); y += GAP;
 		addRenderableWidget(CycleButton.<LightHealthConfig.HudMode>builder(m -> Component.literal(m.label), c.hudMode)
@@ -368,7 +368,9 @@ public class LightHealthScreen extends Screen {
 				.append(Component.literal("❤").withColor(0xFF5555));
 			tag(g, score, cx, anchorY - (float) l.scoreTop * P, t, 0xFFFFFFFF, true, false);
 		}
-		tag(g, Component.literal(PreviewPlayer.NAME), cx, anchorY - (float) l.nameTop * P, t, 0xFFFFFFFF, true, true);
+		Component nameTag = Component.literal(PreviewPlayer.NAME);
+		if (c.enabled && l.numberInName != 0) nameTag = NameTagNumber.withNumber(nameTag, l.numberInName < 0, health, max, absorb);
+		tag(g, nameTag, cx, anchorY - (float) l.nameTop * P, t, 0xFFFFFFFF, true, true);
 
 		if (!c.enabled) return;
 		if (l.showNumber) {

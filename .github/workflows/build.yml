@@ -33,3 +33,8 @@ jobs:
           cd /tmp/dist && git init -q -b dist && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" dist
+      - name: diag
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name "minecraft-merged-1.21.11*.jar" | grep -v sources | head -1)
+          for c in net.minecraft.world.entity.player.Player net.minecraft.world.entity.Entity net.minecraft.world.entity.LivingEntity net.minecraft.world.entity.Avatar; do echo "== $c"; javap -p -cp "$J" $c | grep -E "getDisplayName"; done

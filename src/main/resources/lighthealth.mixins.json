@@ -5,9 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AvatarRendererMixin",
+    "EntityNameMixin",
     "GuiMixin",
     "LivingEntityRenderStateMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "PlayerNameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

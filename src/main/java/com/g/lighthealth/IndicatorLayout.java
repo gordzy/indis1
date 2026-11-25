@@ -21,6 +21,8 @@ public final class IndicatorLayout {
 	public double heartsBottom, heartsCentreX;
 	/** Top edges of the server below-name line and the name. */
 	public double scoreTop, nameTop;
+	/** -1 / 1 when the number is joined onto the name (left / right), 0 otherwise. */
+	public int numberInName;
 
 	public static IndicatorLayout compute(LightHealthConfig c, boolean hearts, boolean number, boolean hasName, boolean hasScore,
 			int numberTextPx, int nameTextPx, int totalHearts) {
@@ -49,8 +51,12 @@ public final class IndicatorLayout {
 			if (l.showNumber && pos == NumberPos.ABOVE_NAME) {
 				l.numberTop = top + GAP / 2 + numH;
 				top = l.numberTop;
+			} else if (l.showNumber && pos.besideName() && c.centreWithNumber) {
+				// Joined onto the name itself (JoinedName), so the tag draws it. Nothing to draw here.
+				l.showNumber = false;
+				l.numberInName = pos.left() ? -1 : 1;
 			} else if (l.showNumber && pos.besideName()) {
-				// Level with the name, just outside it. The name and hearts don't move.
+				// Not centred: drawn just outside the name so the name doesn't move.
 				l.numberTop = l.nameTop - TEXT / 2 + numH / 2;
 				double nameHalf = nameTextPx * 0.025 / 2 + 0.025; // + the name tag's background edge
 				double gap = 0.05 + c.nameGap * 0.025;

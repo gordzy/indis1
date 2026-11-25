@@ -151,10 +151,10 @@ public class LightHealthScreen extends Screen {
 			.setTooltip(Tooltip.create(Component.literal("Below name works like a scoreboard below-name line and pushes the name up"))); y += GAP;
 		slider(colA, y, "Size", 0.5, 2.0, 0.05, c.numberScale, v -> c.numberScale = v, "1.00 = name-tag size"); y += GAP;
 		CycleButton<Boolean> centre = CycleButton.onOffBuilder(c.centreWithNumber)
-			.create(colA, y, W, H, Component.literal("Centre"), (b, v) -> c.centreWithNumber = v);
-		centre.setTooltip(Tooltip.create(Component.literal("Number beside the hearts: centre the hearts and number together "
-			+ "instead of keeping the hearts centred. (Beside the name, the number is part of the name tag, so it's always centred.)")));
-		centre.active = c.numberPos.besideHearts();
+			.create(colA, y, W, H, Component.literal("Centre"), (b, v) -> { c.centreWithNumber = v; rebuildWidgets(); });
+		centre.setTooltip(Tooltip.create(Component.literal("Beside the name: ON joins the number onto the name tag (like TierTagger) and "
+			+ "re-centres it; OFF puts it beside the tag without moving the name. Beside the hearts: centre the hearts and number together.")));
+		centre.active = c.numberPos.besideHearts() || c.numberPos.besideName();
 		addRenderableWidget(centre); y += GAP;
 		toggle(colA, y, "Background", c.numberBackground, v -> c.numberBackground = v, "Dark box behind the number, like name tags"); y += GAP;
 		addRenderableWidget(CycleButton.<LightHealthConfig.HudMode>builder(m -> Component.literal(m.label), c.hudMode)
@@ -163,9 +163,9 @@ public class LightHealthScreen extends Screen {
 			.setTooltip(Tooltip.create(Component.literal("Show a health number on your screen: yours, the last player or mob you hit, or both. "
 				+ "Last hit shows until they leave render distance."))); y += GAP;
 		Slider gap = new Slider(colA, y, W, H, "Name gap", 0, 40, 1, c.nameGap, v -> c.nameGap = v, false);
-		gap.setTooltip(Tooltip.create(Component.literal("Space between the name and the number when it's left/right of the name. "
+		gap.setTooltip(Tooltip.create(Component.literal("Left/right of name with Centre off: space between the name tag and the number. "
 			+ "Raise it if a client icon (like Lunar's) overlaps the number.")));
-		gap.active = c.numberPos.besideName();
+		gap.active = c.numberPos.besideName() && !c.centreWithNumber;
 		addRenderableWidget(gap);
 
 		y = top;
@@ -423,7 +423,9 @@ public class LightHealthScreen extends Screen {
 				.append(Component.literal("❤").withColor(0xFF5555));
 			tag(g, score, cx, anchorY - (float) l.scoreTop * P, t, 0xFFFFFFFF, true, false);
 		}
-		tag(g, Component.literal(PreviewPlayer.NAME), cx, anchorY - (float) l.nameTop * P, t, 0xFFFFFFFF, true, true);
+		Component nameTag = Component.literal(PreviewPlayer.NAME);
+		if (c.enabled && l.numberInName != 0) nameTag = JoinedName.join(nameTag, l.numberInName < 0, health, max, absorb);
+		tag(g, nameTag, cx, anchorY - (float) l.nameTop * P, t, 0xFFFFFFFF, true, true);
 		if (tab == Tab.POPUPS) renderPreviewPopups(g, c, cx, feetY, P);
 
 		if (!c.enabled) return;

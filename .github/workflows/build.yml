@@ -18,8 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
+      - name: pick latest Fabric versions for 26.2
+        run: |
+          FAPI=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE '<version>[^<]*\+26\.2</version>' | sed 's/<[^>]*>//g' | tail -1)
+          LOADER=$(curl -s https://maven.fabricmc.net/net/fabricmc/fabric-loader/maven-metadata.xml | grep -oE '<release>[^<]*</release>' | sed 's/<[^>]*>//g')
+          echo "fabric-api=$FAPI loader=$LOADER"
+          sed -i "s/^fabric_version=.*/fabric_version=$FAPI/; s/^loader_version=.*/loader_version=$LOADER/" gradle.properties
       - run: gradle build --no-daemon
-        continue-on-error: false
       - if: false
         uses: actions/upload-artifact@v4
         with:
@@ -30,6 +35,6 @@ jobs:
       - name: publish jar to dist branch
         run: |
           mkdir /tmp/dist && cp build/libs/*.jar /tmp/dist/ && rm -f /tmp/dist/*-sources.jar
-          cd /tmp/dist && git init -q -b dist && git add . \
+          cd /tmp/dist && git init -q -b "dist-${GITHUB_REF_NAME}" && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
-            && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" dist
+            && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "dist-${GITHUB_REF_NAME}"

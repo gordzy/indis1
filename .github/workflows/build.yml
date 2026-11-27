@@ -38,3 +38,37 @@ jobs:
           cd /tmp/dist && git init -q -b "dist-${GITHUB_REF_NAME}" && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "dist-${GITHUB_REF_NAME}"
+      - name: diag
+        if: always()
+        run: |
+          J=$(find ~/.gradle/caches -name "minecraft-*26.2*.jar" | grep -v sources | grep -iE "merged|client|common" | head -5); echo "$J"
+          J=$(for f in $(find ~/.gradle/caches .gradle -name "*.jar" 2>/dev/null | grep -i minecraft | grep -v sources); do unzip -l $f 2>/dev/null | grep -q "net/minecraft/client/gui/screens/Screen.class" && echo $f && break; done)
+          echo "JAR=$J"
+          jp() { echo "=== $1"; javap -cp "$J" "$1" 2>&1 | grep -vE "^\s*$|lambda" | head -${2:-80}; }
+          unzip -l "$J" | grep -oE "net/minecraft/client/[a-zA-Z/]*(CameraRenderState|GuiGraphics[A-Za-z]*|RenderPipelines)\.class"
+          jp net.minecraft.client.gui.GuiGraphicsExtractor 140
+          jp net.minecraft.client.gui.screens.Screen 120
+          jp net.minecraft.client.gui.components.AbstractWidget 60
+          jp net.minecraft.client.gui.components.EditBox 60
+          echo "=== Minecraft"; javap -cp "$J" net.minecraft.client.Minecraft | grep -iE "screen|hideGui|options|font|player|level|crosshair"
+          echo "=== Options"; javap -cp "$J" net.minecraft.client.Options | grep -iE "hide|background|gui"
+          echo "=== Player msg"; javap -cp "$J" net.minecraft.world.entity.player.Player | grep -iE "message|overlay"
+          echo "=== LocalPlayer msg"; javap -cp "$J" net.minecraft.client.player.LocalPlayer | grep -iE "message|overlay"
+          echo "=== Gui"; javap -p -cp "$J" net.minecraft.client.gui.Gui | grep -iE "heart|extract"
+          echo "=== LivingEntityRenderer"; javap -p -cp "$J" net.minecraft.client.renderer.entity.LivingEntityRenderer | grep -iE "submit|extract"
+          echo "=== AvatarRenderer"; javap -p -cp "$J" net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -iE "extract"
+          echo "=== InventoryScreen"; javap -cp "$J" net.minecraft.client.gui.screens.inventory.InventoryScreen | grep -iE "static"
+          echo "=== KeyBindsScreen"; javap -cp "$J" net.minecraft.client.gui.screens.options.controls.KeyBindsScreen | grep -E "KeyBindsScreen\("
+          echo "=== KeyMapping"; javap -cp "$J" net.minecraft.client.KeyMapping | grep -E "KeyMapping\(|consumeClick|Category"
+          echo "=== Slider"; javap -p -cp "$J" net.minecraft.client.gui.components.AbstractSliderButton | grep -vE "^\s*$" | head -30
+          echo "=== CycleButton"; javap -cp "$J" net.minecraft.client.gui.components.CycleButton | grep -iE "static|create" | head -20
+          echo "=== Button"; javap -cp "$J" 'net.minecraft.client.gui.components.Button$Builder' | head -20
+          echo "=== Tooltip"; javap -cp "$J" net.minecraft.client.gui.components.Tooltip | grep static
+          echo "=== Collector"; javap -cp "$J" net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -iE "text|custom|nametag"
+          echo "=== RenderTypes"; javap -cp "$J" net.minecraft.client.renderer.rendertype.RenderTypes | grep -iE " text\(" 
+          echo "=== EntityRenderState"; javap -cp "$J" net.minecraft.client.renderer.entity.state.EntityRenderState | grep -iE "nameTag|boundingBox|isInvisible|isDiscrete|lightCoords"
+          echo "=== AvatarRenderState"; javap -cp "$J" net.minecraft.client.renderer.entity.state.AvatarRenderState | grep -iE "score"
+          echo "=== Avatar"; javap -cp "$J" net.minecraft.world.entity.Avatar | grep -iE "modelpart"
+          echo "=== Component withColor"; javap -cp "$J" net.minecraft.network.chat.MutableComponent | grep -iE "withColor|withStyle"
+          echo "=== FABRIC"
+          for f in $(find ~/.gradle/caches -name "fabric-*.jar" | grep -v sources | grep -E "command|key|rendering-v1|lifecycle|interaction"); do echo "--- $f"; unzip -l $f | grep -oE "net/fabricmc/fabric/api/[a-zA-Z0-9/]*\.class" | grep -vE "impl|mixin" | head -40; done

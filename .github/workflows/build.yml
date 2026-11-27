@@ -38,10 +38,3 @@ jobs:
           cd /tmp/dist && git init -q -b "dist-${GITHUB_REF_NAME}" && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "dist-${GITHUB_REF_NAME}"
-      - name: diag
-        if: always()
-        shell: bash {0}
-        run: |
-          J=/home/runner/.gradle/caches/fabric-loom/26.2/minecraft-client.jar
-          for c in net.minecraft.world.entity.player.Player net.minecraft.world.entity.Entity; do echo "== $c"; javap -cp "$J" $c | grep getDisplayName; done
-          javap -p -cp "$J" net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -E "extractRenderState\("

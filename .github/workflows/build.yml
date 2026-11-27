@@ -43,7 +43,5 @@ jobs:
         shell: bash {0}
         run: |
           J=/home/runner/.gradle/caches/fabric-loom/26.2/minecraft-client.jar
-          echo "=== EntityRenderState"; javap -cp "$J" net.minecraft.client.renderer.entity.state.EntityRenderState | grep public
-          echo "=== Hud"; javap -p -cp "$J" net.minecraft.client.gui.Hud | grep -iE "heart|hide|health|extractPlayer|public boolean"
-          echo "=== LivingEntityRenderer extractNameTags code"; javap -p -c -cp "$J" net.minecraft.client.renderer.entity.player.AvatarRenderer | grep -iE "score|nameTag" | head
-          for f in $(find ~/.gradle/caches -name "*.jar" | grep -E "fabric-key-mapping-api-v1-2|fabric-command-api-v2-3|fabric-rendering-v1-25|fabric-lifecycle-events-v1-4|fabric-events-interaction-v0-5" | grep -v sources); do echo "--- $f"; for c in $(unzip -l $f | grep -oE "net/fabricmc/fabric/api/[a-zA-Z0-9/]*\.class" | grep -vE "impl|mixin|\$" | sed 's/\.class//; s#/#.#g' | grep -iE "key|Command|HudElement|VanillaHud|ClientTick|AttackEntity"); do echo "-- $c"; javap -cp "$f:$J" $c | grep -E "static|abstract|class|interface" | head -8; done; done
+          for f in $(find ~/.gradle/caches -name "*.jar" | grep -E "fabric-key-mapping-api-v1-2|fabric-command-api-v2-3|fabric-rendering-v1-25|fabric-lifecycle-events-v1-4|fabric-events-interaction-v0-5" | grep -v sources); do echo "--- $f"; unzip -l $f | grep -oE "net/fabricmc/fabric/api/[a-zA-Z0-9/]*[.]class" | grep -v impl | grep -v mixin | grep -v '[$]' | head -40; done
+          for f in $(find ~/.gradle/caches -name "*.jar" | grep -E "fabric-key-mapping-api-v1-2|fabric-command-api-v2-3|fabric-rendering-v1-25" | grep -v sources); do for c in $(unzip -l $f | grep -oE "net/fabricmc/fabric/api/client/[a-zA-Z0-9/]*(Helper|Manager|Commands|HudElementRegistry|HudElement|VanillaHudElements|Callback)[.]class" | sed 's/[.]class//; s#/#.#g'); do echo "-- $c"; javap -cp "$f:$J" $c | grep -E "static|abstract" | head -10; done; done

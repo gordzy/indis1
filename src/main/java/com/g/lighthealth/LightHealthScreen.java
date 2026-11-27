@@ -1,6 +1,6 @@
 package com.g.lighthealth;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -106,7 +106,7 @@ public class LightHealthScreen extends Screen {
 		toggle(colB, y, "Exact health (own bar)", c.exactSelf, v -> c.exactSelf = v,
 			"Your own health bar fills to your exact health"); y += GAP;
 		addRenderableWidget(Button.builder(Component.literal("Key binds..."),
-			b -> this.minecraft.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
+			b -> this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
 			.tooltip(Tooltip.create(Component.literal("All unbound by default. Look under \"" + LightHealthClient.NAME + "\"")))
 			.bounds(colB, y, W, H).build());
 
@@ -217,7 +217,7 @@ public class LightHealthScreen extends Screen {
 		addRenderableWidget(rem);
 		y += GAP;
 		addRenderableWidget(Button.builder(Component.literal("Move on-screen number..."),
-			b -> this.minecraft.setScreen(new HudEditScreen(this)))
+			b -> this.minecraft.gui.setScreen(new HudEditScreen(this)))
 			.tooltip(Tooltip.create(Component.literal("Drag it where you want it and scroll to resize")))
 			.bounds(colB, y, W, H).build());
 
@@ -350,7 +350,7 @@ public class LightHealthScreen extends Screen {
 	// ---------- widgets ----------
 
 	private void pick(int start, Consumer<Integer> onPick) {
-		this.minecraft.setScreen(new ColourPickerScreen(this, start, v -> { onPick.accept(v); LightHealthConfig.save(); }));
+		this.minecraft.gui.setScreen(new ColourPickerScreen(this, start, v -> { onPick.accept(v); LightHealthConfig.save(); }));
 	}
 
 	private void resetButton(Runnable r) {
@@ -372,26 +372,26 @@ public class LightHealthScreen extends Screen {
 	// ---------- render ----------
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+		super.extractRenderState(g, mouseX, mouseY, partial);
 		LightHealthConfig c = LightHealthConfig.get();
-		g.drawCenteredString(this.font, this.title, this.width / 2, 5, 0xFFFFFFFF);
+		g.centeredText(this.font, this.title, this.width / 2, 5, 0xFFFFFFFF);
 		if (tab == Tab.NUMBER) {
-			g.drawString(this.font, "Colours", colB, gradientLabelY, 0xFFAAAAAA, true);
-			g.drawString(this.font, "Absorption", colB, absorbLabelY, 0xFFAAAAAA, true);
+			g.text(this.font, "Colours", colB, gradientLabelY, 0xFFAAAAAA, true);
+			g.text(this.font, "Absorption", colB, absorbLabelY, 0xFFAAAAAA, true);
 		}
 		if (tab == Tab.POPUPS) {
-			for (Object[] lb : labels) g.drawString(this.font, (String) lb[0], (int) lb[1], (int) lb[2], 0xFFAAAAAA, true);
+			for (Object[] lb : labels) g.text(this.font, (String) lb[0], (int) lb[1], (int) lb[2], 0xFFAAAAAA, true);
 		}
 		if (tab == Tab.MOBS) {
-			if (pageLabel != null) g.drawString(this.font, pageLabel, pageLabelX, pageLabelY, 0xFFAAAAAA, true);
+			if (pageLabel != null) g.text(this.font, pageLabel, pageLabelX, pageLabelY, 0xFFAAAAAA, true);
 			return;
 		}
 		renderPreview(g, c, mouseX, mouseY);
 	}
 
 	/** Draws "popper" with the hearts/number stacked exactly as they would be in game. */
-	private void renderPreview(GuiGraphics g, LightHealthConfig c, int mouseX, int mouseY) {
+	private void renderPreview(GuiGraphicsExtractor g, LightHealthConfig c, int mouseX, int mouseY) {
 		float health = Math.min(testHealth, 20f);
 		float absorb = Math.max(0f, testHealth - 20f);
 		float max = 20f;
@@ -413,7 +413,7 @@ public class LightHealthScreen extends Screen {
 		if (previewPlayer != null) {
 			// Always looks toward your cursor.
 			float lookX = mouseX, lookY = mouseY;
-			InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (cx - P), (int) (feetY - 2.0f * P), (int) (cx + P),
+			InventoryScreen.extractEntityInInventoryFollowsMouse(g, (int) (cx - P), (int) (feetY - 2.0f * P), (int) (cx + P),
 				(int) (feetY + 0.1f * P), (int) P, 0.0625f, lookX, lookY, previewPlayer);
 		}
 
@@ -438,7 +438,7 @@ public class LightHealthScreen extends Screen {
 			pose.translate(left, anchorY - (float) l.numberTop * P);
 			pose.scale(t * ns, t * ns);
 			if (c.numberBackground) g.fill(-1, -1, w, 8, 0x40000000);
-			g.drawString(this.font, num, 0, 0, 0xFF000000 | c.numberColor(health, max, absorb), c.numberShadow);
+			g.text(this.font, num, 0, 0, 0xFF000000 | c.numberColor(health, max, absorb), c.numberShadow);
 			pose.popMatrix();
 		}
 		if (l.showHearts) {
@@ -448,7 +448,7 @@ public class LightHealthScreen extends Screen {
 	}
 
 	/** Example popups coming off popper so the settings can be seen. */
-	private void renderPreviewPopups(GuiGraphics g, LightHealthConfig c, float cx, float feetY, float P) {
+	private void renderPreviewPopups(GuiGraphicsExtractor g, LightHealthConfig c, float cx, float feetY, float P) {
 		if (!c.enabled || !c.popups) return;
 		long now = System.currentTimeMillis();
 		if (now >= nextPreviewPopup) {
@@ -472,27 +472,27 @@ public class LightHealthScreen extends Screen {
 			pose.translate(cx + p[1] * P, y);
 			pose.scale(sc, sc);
 			int w = this.font.width(text);
-			g.drawString(this.font, text, -w / 2, -4, (alpha << 24) | rgb, c.popupShadow);
+			g.text(this.font, text, -w / 2, -4, (alpha << 24) | rgb, c.popupShadow);
 			pose.popMatrix();
 		}
 	}
 
 	/** A name-tag style line, centred at cx with its top at y. */
-	private void tag(GuiGraphics g, Component text, float cx, float y, float scale, int color, boolean bg, boolean shadow) {
+	private void tag(GuiGraphicsExtractor g, Component text, float cx, float y, float scale, int color, boolean bg, boolean shadow) {
 		int w = this.font.width(text);
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(cx, y);
 		pose.scale(scale, scale);
 		if (bg) g.fill(-w / 2 - 1, -1, w / 2 + 1, 8, 0x40000000);
-		g.drawString(this.font, text, -w / 2, 0, color, shadow);
+		g.text(this.font, text, -w / 2, 0, color, shadow);
 		pose.popMatrix();
 	}
 
 	@Override
 	public void onClose() {
 		LightHealthConfig.save();
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	private static class Slider extends AbstractSliderButton {

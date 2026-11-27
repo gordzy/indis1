@@ -1,6 +1,6 @@
 package com.g.lighthealth;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -22,7 +22,7 @@ public class ColourSwatch extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		int border = isHovered() || selected ? 0xFFFFFFFF : 0xFF000000;
 		g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), border);
 		g.fill(getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + getHeight() - 1, 0xFF000000 | rgb);

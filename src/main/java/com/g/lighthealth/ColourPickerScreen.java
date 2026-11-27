@@ -1,6 +1,6 @@
 package com.g.lighthealth;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -45,26 +45,26 @@ public class ColourPickerScreen extends Screen {
 		addRenderableWidget(new Channel(x, y, w, "Blue", 0)); y += 22;
 		hex = new EditBox(this.font, x, y, 98, 20, Component.literal("Hex"));
 		hex.setValue(String.format("%06X", rgb));
-		hex.setFilter(s -> s.matches("#?[0-9a-fA-F]{0,6}"));
+		hex.setMaxLength(7);
 		hex.setResponder(s -> { Integer c = LightHealthConfig.parseHex(s); if (c != null && c != rgb) { rgb = c; rebuildWidgets(); } });
 		addRenderableWidget(hex);
 		y += 30;
-		addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> this.minecraft.setScreen(parent)).bounds(x, y, 98, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("Done"), b -> { onDone.accept(rgb); this.minecraft.setScreen(parent); })
+		addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> this.minecraft.gui.setScreen(parent)).bounds(x, y, 98, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("Done"), b -> { onDone.accept(rgb); this.minecraft.gui.setScreen(parent); })
 			.bounds(x + 102, y, 98, 20).build());
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
-		g.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+		super.extractRenderState(g, mouseX, mouseY, partial);
+		g.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
 		int x = this.width / 2 + 2, y = 50 + 50 + 66;
 		g.fill(x, y, x + 98, y + 20, 0xFF000000 | rgb);
 	}
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	private class Channel extends AbstractSliderButton {

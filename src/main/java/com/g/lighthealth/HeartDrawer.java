@@ -1,6 +1,6 @@
 package com.g.lighthealth;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
@@ -14,7 +14,7 @@ public final class HeartDrawer {
 
 
 	/** Your own health bar, laid out like vanilla, with exact fills. */
-	public static void drawHud(GuiGraphics g, int x, int y, int rowHeight, float health, float max, float absorb, boolean hardcore) {
+	public static void drawHud(GuiGraphicsExtractor g, int x, int y, int rowHeight, float health, float max, float absorb, boolean hardcore) {
 		int total = HeartMath.slots(max, absorb);
 		int base = HeartMath.baseSlots(max);
 		for (int i = total - 1; i >= 0; i--) {
@@ -30,7 +30,7 @@ public final class HeartDrawer {
 	}
 
 	/** Menu preview: hearts with the current settings, bottom-centred at (cx, bottomY). Returns the height used. */
-	public static int drawPreview(GuiGraphics g, LightHealthConfig cfg, float cx, float bottomY, float health, float max, float absorb, float sc) {
+	public static int drawPreview(GuiGraphicsExtractor g, LightHealthConfig cfg, float cx, float bottomY, float health, float max, float absorb, float sc) {
 		int total = HeartMath.slots(max, absorb);
 		int base = HeartMath.baseSlots(max);
 		int perRowCfg = cfg.heartsPerRow;
@@ -62,7 +62,7 @@ public final class HeartDrawer {
 	}
 
 	/** Draws a 9x9 sprite cropped from the left to the given fill. */
-	private static void cropped(GuiGraphics g, Identifier id, int x, int y, float fill, int argb) {
+	private static void cropped(GuiGraphicsExtractor g, Identifier id, int x, int y, float fill, int argb) {
 		int w = Math.max(0, Math.min(9, Math.round(HeartMath.cropPixels(fill))));
 		if (w <= 0) return;
 		// sprite is 9x9: draw the left w pixels of it

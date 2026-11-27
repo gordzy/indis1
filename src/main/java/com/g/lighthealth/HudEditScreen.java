@@ -1,6 +1,6 @@
 package com.g.lighthealth;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -31,15 +31,15 @@ public class HudEditScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
-		g.drawCenteredString(this.font, "Drag to move, scroll on it to resize", this.width / 2, 10, 0xFFFFFFFF);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+		super.extractRenderState(g, mouseX, mouseY, partial);
+		g.centeredText(this.font, "Drag to move, scroll on it to resize", this.width / 2, 10, 0xFFFFFFFF);
 	}
 
 	@Override
 	public void onClose() {
 		LightHealthConfig.save();
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	private static String[] sample() {
@@ -69,11 +69,11 @@ public class HudEditScreen extends Screen {
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 			LightHealthConfig c = LightHealthConfig.get();
 			String[] s = sample();
 			HudNumber.draw(g, c, getX(), getY(), c.hudScale, s[0], 0x34C759, s[1], 0xFF9500);
-			g.renderOutline(getX() - 1, getY() - 1, getWidth() + 2, getHeight() + 2, isHovered() ? 0xFFFFFFFF : 0x80FFFFFF);
+			g.outline(getX() - 1, getY() - 1, getWidth() + 2, getHeight() + 2, isHovered() ? 0xFFFFFFFF : 0x80FFFFFF);
 		}
 
 		@Override

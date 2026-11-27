@@ -5,11 +5,11 @@ import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -40,7 +40,7 @@ public class LightHealthClient implements ClientModInitializer {
 
 		// Every keybind is unbound by default. Set them in the menu (Key binds...) or Options > Controls.
 		key("toggle", () -> flip("Health indicators", c -> c.enabled = !c.enabled, c -> c.enabled));
-		key("menu", () -> Minecraft.getInstance().setScreen(new LightHealthScreen(null)));
+		key("menu", () -> Minecraft.getInstance().gui.setScreen(new LightHealthScreen(null)));
 		key("hearts", () -> flip("Hearts", c -> c.showHearts = !c.showHearts, c -> c.showHearts));
 		key("number", () -> flip("Number", c -> c.showNumber = !c.showNumber, c -> c.showNumber));
 		key("number_pos", () -> {
@@ -58,7 +58,7 @@ public class LightHealthClient implements ClientModInitializer {
 			bar("On-screen number: " + c.hudMode.label.toLowerCase());
 		});
 		key("popups", () -> flip("Damage popups", c -> c.popups = !c.popups, c -> c.popups));
-		key("hud_edit", () -> Minecraft.getInstance().setScreen(new HudEditScreen(null)));
+		key("hud_edit", () -> Minecraft.getInstance().gui.setScreen(new HudEditScreen(null)));
 		key("mobs", () -> flip("Mobs", c -> c.showMobs = !c.showMobs, c -> c.showMobs));
 		key("invisible", () -> flip("Invisible (armour/glow)", c -> c.showInvisible = !c.showInvisible, c -> c.showInvisible));
 		key("belowname", () -> flip("Hide below-name", c -> c.hideBelowName = !c.hideBelowName, c -> c.hideBelowName));
@@ -69,7 +69,8 @@ public class LightHealthClient implements ClientModInitializer {
 		key("scale_up", () -> nudge("Scale", 0.05f, false));
 		key("scale_down", () -> nudge("Scale", -0.05f, false));
 
-		net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> HudNumber.render(g));
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+			Identifier.fromNamespaceAndPath("lighthealth", "number"), (g, delta) -> HudNumber.render(g));
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide() && entity instanceof LivingEntity le) { HudNumber.onHit(le); DamagePopups.onHit(le); }
 			return net.minecraft.world.InteractionResult.PASS;
@@ -82,18 +83,18 @@ public class LightHealthClient implements ClientModInitializer {
 			}
 			if (openHudEditNextTick) {
 				openHudEditNextTick = false;
-				client.setScreen(new HudEditScreen(null));
+				client.gui.setScreen(new HudEditScreen(null));
 			}
 			if (openMenuNextTick) {
 				openMenuNextTick = false;
-				client.setScreen(new LightHealthScreen(null));
+				client.gui.setScreen(new LightHealthScreen(null));
 			}
 		});
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-			dispatcher.register(ClientCommandManager.literal("indicator")
+			dispatcher.register(ClientCommands.literal("indicator")
 				.executes(ctx -> { openMenuNextTick = true; return 1; })
-				.then(ClientCommandManager.literal("status").executes(ctx -> {
+				.then(ClientCommands.literal("status").executes(ctx -> {
 					LightHealthConfig c = LightHealthConfig.get();
 					say(ctx, "enabled=" + c.enabled + " hearts=" + c.showHearts + " number=" + c.showNumber
 						+ " number-position=" + c.numberPos + " number-size=" + c.numberScale + " hud=" + c.hudMode + " per-row=" + c.heartsPerRow + " height=" + c.height + " scale=" + c.scale
@@ -103,7 +104,7 @@ public class LightHealthClient implements ClientModInitializer {
 						+ " mob-overrides=" + c.mobOverrides);
 					return 1;
 				}))
-				.then(ClientCommandManager.literal("toggle").executes(ctx -> {
+				.then(ClientCommands.literal("toggle").executes(ctx -> {
 					LightHealthConfig c = LightHealthConfig.get();
 					c.enabled = !c.enabled;
 					LightHealthConfig.save();
@@ -111,29 +112,29 @@ public class LightHealthClient implements ClientModInitializer {
 					return 1;
 				}))
 				.then(boolSetting("hearts", (c, v) -> c.showHearts = v))
-				.then(ClientCommandManager.literal("number")
+				.then(ClientCommands.literal("number")
 					.then(floatSetting("size", 0.5f, 2.0f, (c, v) -> c.numberScale = v))
-					.then(ClientCommandManager.literal("above").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_NAME.label.toLowerCase()); return 1; }))
-					.then(ClientCommandManager.literal("left_name").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_NAME.label.toLowerCase()); return 1; }))
-					.then(ClientCommandManager.literal("right_name").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_NAME.label.toLowerCase()); return 1; }))
-					.then(ClientCommandManager.literal("above_hearts").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_HEARTS.label.toLowerCase()); return 1; }))
-					.then(ClientCommandManager.literal("left").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_HEARTS.label.toLowerCase()); return 1; }))
-					.then(ClientCommandManager.literal("right").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_HEARTS.label.toLowerCase()); return 1; }))
-					.then(ClientCommandManager.argument("value", BoolArgumentType.bool()).executes(ctx -> {
+					.then(ClientCommands.literal("above").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommands.literal("left_name").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommands.literal("right_name").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_NAME; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_NAME.label.toLowerCase()); return 1; }))
+					.then(ClientCommands.literal("above_hearts").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.ABOVE_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.ABOVE_HEARTS.label.toLowerCase()); return 1; }))
+					.then(ClientCommands.literal("left").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.LEFT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.LEFT_OF_HEARTS.label.toLowerCase()); return 1; }))
+					.then(ClientCommands.literal("right").executes(ctx -> { LightHealthConfig.get().numberPos = LightHealthConfig.NumberPos.RIGHT_OF_HEARTS; LightHealthConfig.save(); say(ctx, "Number: " + LightHealthConfig.NumberPos.RIGHT_OF_HEARTS.label.toLowerCase()); return 1; }))
+					.then(ClientCommands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
 						LightHealthConfig.get().showNumber = BoolArgumentType.getBool(ctx, "value");
 						LightHealthConfig.save();
 						say(ctx, "Number " + (LightHealthConfig.get().showNumber ? "on" : "off"));
 						return 1;
 					})))
 				.then(boolSetting("popups", (c, v) -> c.popups = v))
-				.then(ClientCommandManager.literal("hud")
-					.then(ClientCommandManager.literal("edit").executes(ctx -> { openHudEditNextTick = true; return 1; }))
-					.then(ClientCommandManager.literal("off").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.OFF)))
-					.then(ClientCommandManager.literal("self").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.SELF)))
-					.then(ClientCommandManager.literal("target").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.TARGET)))
-					.then(ClientCommandManager.literal("both").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.BOTH))))
-				.then(ClientCommandManager.literal("perrow")
-					.then(ClientCommandManager.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(10, 50)).executes(ctx -> {
+				.then(ClientCommands.literal("hud")
+					.then(ClientCommands.literal("edit").executes(ctx -> { openHudEditNextTick = true; return 1; }))
+					.then(ClientCommands.literal("off").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.OFF)))
+					.then(ClientCommands.literal("self").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.SELF)))
+					.then(ClientCommands.literal("target").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.TARGET)))
+					.then(ClientCommands.literal("both").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.BOTH))))
+				.then(ClientCommands.literal("perrow")
+					.then(ClientCommands.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(10, 50)).executes(ctx -> {
 						LightHealthConfig.get().heartsPerRow = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "value");
 						LightHealthConfig.save();
 						say(ctx, "Hearts per row set to " + LightHealthConfig.get().heartsPerRow);
@@ -144,32 +145,32 @@ public class LightHealthClient implements ClientModInitializer {
 				.then(floatSetting("spacing", 0f, 1.5f, (c, v) -> c.spacing = v))
 				.then(boolSetting("invisible", (c, v) -> c.showInvisible = v))
 				.then(boolSetting("belowname", (c, v) -> c.hideBelowName = v))
-				.then(ClientCommandManager.literal("exact")
+				.then(ClientCommands.literal("exact")
 					.then(boolSetting("others", (c, v) -> c.exactOthers = v))
 					.then(boolSetting("self", (c, v) -> c.exactSelf = v)))
-				.then(ClientCommandManager.literal("mobs")
+				.then(ClientCommands.literal("mobs")
 					.then(boolSetting("hearts", (c, v) -> c.mobHearts = v))
 					.then(boolSetting("number", (c, v) -> c.mobNumber = v))
-					.then(ClientCommandManager.literal("reset").executes(ctx -> {
+					.then(ClientCommands.literal("reset").executes(ctx -> {
 						LightHealthConfig.get().mobOverrides.clear();
 						LightHealthConfig.save();
 						say(ctx, "Cleared all per-mob settings");
 						return 1;
 					}))
-					.then(ClientCommandManager.argument("value", BoolArgumentType.bool()).executes(ctx -> {
+					.then(ClientCommands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
 						LightHealthConfig c = LightHealthConfig.get();
 						c.showMobs = BoolArgumentType.getBool(ctx, "value");
 						LightHealthConfig.save();
 						say(ctx, "Mobs " + (c.showMobs ? "shown" : "hidden") + " (per-mob settings still apply)");
 						return 1;
 					})))
-				.then(ClientCommandManager.literal("mob")
-					.then(ClientCommandManager.argument("id", IdentifierArgument.id())
+				.then(ClientCommands.literal("mob")
+					.then(ClientCommands.argument("id", IdentifierArgument.id())
 						.suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), b))
-						.then(ClientCommandManager.literal("on").executes(ctx -> setMob(ctx, Boolean.TRUE)))
-						.then(ClientCommandManager.literal("off").executes(ctx -> setMob(ctx, Boolean.FALSE)))
-						.then(ClientCommandManager.literal("default").executes(ctx -> setMob(ctx, null)))))
-				.then(ClientCommandManager.literal("debug").executes(ctx -> {
+						.then(ClientCommands.literal("on").executes(ctx -> setMob(ctx, Boolean.TRUE)))
+						.then(ClientCommands.literal("off").executes(ctx -> setMob(ctx, Boolean.FALSE)))
+						.then(ClientCommands.literal("default").executes(ctx -> setMob(ctx, null)))))
+				.then(ClientCommands.literal("debug").executes(ctx -> {
 					Entity e = Minecraft.getInstance().crosshairPickEntity;
 					if (e instanceof LivingEntity l) {
 						say(ctx, BuiltInRegistries.ENTITY_TYPE.getKey(l.getType()) + " health=" + l.getHealth()
@@ -187,7 +188,7 @@ public class LightHealthClient implements ClientModInitializer {
 	private interface Mutator { void apply(LightHealthConfig c); }
 
 	private static void key(String name, Runnable action) {
-		KeyMapping k = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+		KeyMapping k = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.lighthealth." + name, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 		KEYS.add(k);
 		KEY_ACTIONS.add(action);
@@ -209,13 +210,13 @@ public class LightHealthClient implements ClientModInitializer {
 
 	private static void bar(String msg) {
 		var p = Minecraft.getInstance().player;
-		if (p != null) p.displayClientMessage(Component.literal(msg), true);
+		if (p != null) p.sendOverlayMessage(Component.literal(msg));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> floatSetting(
 			String name, float min, float max, FloatSetter setter) {
-		return ClientCommandManager.literal(name)
-			.then(ClientCommandManager.argument("value", FloatArgumentType.floatArg(min, max)).executes(ctx -> {
+		return ClientCommands.literal(name)
+			.then(ClientCommands.argument("value", FloatArgumentType.floatArg(min, max)).executes(ctx -> {
 				float v = FloatArgumentType.getFloat(ctx, "value");
 				setter.set(LightHealthConfig.get(), v);
 				LightHealthConfig.save();
@@ -226,8 +227,8 @@ public class LightHealthClient implements ClientModInitializer {
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> boolSetting(
 			String name, BoolSetter setter) {
-		return ClientCommandManager.literal(name)
-			.then(ClientCommandManager.argument("value", BoolArgumentType.bool()).executes(ctx -> {
+		return ClientCommands.literal(name)
+			.then(ClientCommands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
 				boolean v = BoolArgumentType.getBool(ctx, "value");
 				setter.set(LightHealthConfig.get(), v);
 				LightHealthConfig.save();

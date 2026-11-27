@@ -2,7 +2,7 @@ package com.g.lighthealth;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
 
 /** The on-screen number: your health, the last thing you hit, or both (yours on the left). */
@@ -22,10 +22,10 @@ public final class HudNumber {
 		return lastHit;
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		LightHealthConfig c = LightHealthConfig.get();
 		Minecraft mc = Minecraft.getInstance();
-		if (!c.enabled || c.hudMode == LightHealthConfig.HudMode.OFF || mc.player == null || mc.options.hideGui) return;
+		if (!c.enabled || c.hudMode == LightHealthConfig.HudMode.OFF || mc.player == null || mc.gui.hud.isHidden()) return;
 		LivingEntity target = target();
 		String self = null, other = null;
 		int selfCol = 0, otherCol = 0;
@@ -51,7 +51,7 @@ public final class HudNumber {
 		return w;
 	}
 
-	public static void draw(GuiGraphics g, LightHealthConfig c, int x, int y, float scale,
+	public static void draw(GuiGraphicsExtractor g, LightHealthConfig c, int x, int y, float scale,
 			String self, int selfCol, String other, int otherCol) {
 		Font f = Minecraft.getInstance().font;
 		var pose = g.pose();
@@ -64,10 +64,10 @@ public final class HudNumber {
 		pose.popMatrix();
 	}
 
-	private static int text(GuiGraphics g, LightHealthConfig c, Font f, int x, String s, int rgb) {
+	private static int text(GuiGraphicsExtractor g, LightHealthConfig c, Font f, int x, String s, int rgb) {
 		int w = f.width(s);
 		if (c.numberBackground) g.fill(x, 0, x + w + 2, 10, 0x40000000);
-		g.drawString(f, s, x + 1, 1, 0xFF000000 | rgb, c.numberShadow);
+		g.text(f, s, x + 1, 1, 0xFF000000 | rgb, c.numberShadow);
 		return x + w + 2;
 	}
 }

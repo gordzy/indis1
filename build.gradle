@@ -42,3 +42,8 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
 }
+
+// Always output PoppersHealthIndicators.jar
+remapJar {
+	archiveFileName = "PoppersHealthIndicators.jar"
+}

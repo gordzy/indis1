@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 
 /** Settings menu opened with /indicator. Centred menu, live preview of "popper" underneath. */
 public class LightHealthScreen extends Screen {
-	private enum Tab { GENERAL("General"), HEARTS("Hearts"), NUMBER("Number"), POPUPS("Popups"), MOBS("Mobs");
+	private enum Tab { GENERAL("General"), HEARTS("Hearts"), NUMBER("Number"), MOBS("Mobs");
 		final String label; Tab(String l) { label = l; } }
 
 	private static Tab tab = Tab.GENERAL;
@@ -59,7 +59,7 @@ public class LightHealthScreen extends Screen {
 		colB = colA + W + 6;
 		top = 44;
 
-		int tabW = (contentW - 4 * 4) / 5;
+		int tabW = (contentW - 3 * 4) / 4;
 		for (int i = 0; i < Tab.values().length; i++) {
 			Tab t = Tab.values()[i];
 			Button b = Button.builder(Component.literal(t.label), x -> { tab = t; rebuildWidgets(); })
@@ -72,12 +72,11 @@ public class LightHealthScreen extends Screen {
 			case GENERAL -> general();
 			case HEARTS -> hearts();
 			case NUMBER -> number();
-			case POPUPS -> popups();
 			case MOBS -> mobs();
 		};
 		menuBottom = top + rows * GAP;
 
-		if (tab != Tab.MOBS && tab != Tab.POPUPS) {
+		if (tab != Tab.MOBS) {
 			Slider test = new Slider(colA, menuBottom + 2, W * 2 + 6, H, "Test health", 0, 24, 0.05, testHealth,
 				v -> testHealth = v, true);
 			test.setTooltip(Tooltip.create(Component.literal("Preview a health value. Above 20 is absorption.")));
@@ -231,51 +230,6 @@ public class LightHealthScreen extends Screen {
 		return 6;
 	}
 
-	private int popups() {
-		LightHealthConfig c = LightHealthConfig.get();
-		labels.clear();
-		int y = top;
-		toggle(colA, y, "Damage popups", c.popups, v -> c.popups = v, "Numbers float off players and mobs when they take damage"); y += GAP;
-		slider(colA, y, "Size", 0.5, 3.0, 0.05, c.popupScale, v -> c.popupScale = v, "1.00 = name-tag size"); y += GAP;
-		toggle(colA, y, "Bold", c.popupBold, v -> c.popupBold = v, "Bold text"); y += GAP;
-		toggle(colA, y, "Text shadow", c.popupShadow, v -> c.popupShadow = v, "Drop shadow on the popups"); y += GAP;
-		slider(colA, y, "Start height", 0, 1.5, 0.05, c.popupHeight, v -> c.popupHeight = v,
-			"Where they come off the target: 0 = feet, 1.00 = top of the head"); y += GAP;
-		slider(colA, y, "Float up", 0, 2, 0.05, c.popupRise, v -> c.popupRise = v, "How far they float up, in blocks");
-
-		y = top;
-		labels.add(new Object[] { "Colour", colB, y + 6 });
-		int dc = c.popupRgb();
-		addRenderableWidget(new ColourSwatch(colB + this.font.width("Colour ") + 2, y + 2, 16, dc, false, "Damage colour - click to change",
-			() -> pick(dc, v -> c.popupColor = String.format("%06X", v)))); y += GAP;
-		toggle(colB, y, "Healing popups", c.popupHeal, v -> c.popupHeal = v, "Also show a + number when they heal"); y += GAP;
-		labels.add(new Object[] { "Heal colour", colB, y + 6 });
-		int hc = c.popupHealRgb();
-		addRenderableWidget(new ColourSwatch(colB + this.font.width("Heal colour ") + 2, y + 2, 16, hc, false, "Healing colour - click to change",
-			() -> pick(hc, v -> c.popupHealColor = String.format("%06X", v)))); y += GAP;
-		toggle(colB, y, "Only my hits", c.popupOnlyMine, v -> c.popupOnlyMine = v, "Only show popups on players and mobs you hit"); y += GAP;
-		slider(colB, y, "Spread", 0, 1.5, 0.05, c.popupSpread, v -> c.popupSpread = v, "How far sideways they can randomly start, in blocks"); y += GAP;
-		slider(colB, y, "Duration", 0.3, 3, 0.05, c.popupDuration, v -> c.popupDuration = v, "Seconds each popup stays up");
-
-		y = top + GAP * 6;
-		addRenderableWidget(CycleButton.<Integer>builder(v -> Component.literal(Integer.toString(v)), c.popupDecimals)
-			.withValues(0, 1, 2)
-			.create(colA, y, W, H, Component.literal("Decimals"), (b, v) -> c.popupDecimals = v))
-			.setTooltip(Tooltip.create(Component.literal("Decimal places on the popups")));
-
-		resetButton(() -> {
-			LightHealthConfig d = new LightHealthConfig();
-			c.popups = d.popups; c.popupColor = d.popupColor; c.popupHeal = d.popupHeal; c.popupHealColor = d.popupHealColor;
-			c.popupScale = d.popupScale; c.popupBold = d.popupBold; c.popupShadow = d.popupShadow; c.popupHeight = d.popupHeight;
-			c.popupSpread = d.popupSpread; c.popupRise = d.popupRise; c.popupDuration = d.popupDuration;
-			c.popupDecimals = d.popupDecimals; c.popupOnlyMine = d.popupOnlyMine;
-		});
-		return 7;
-	}
-
-	private final List<Object[]> labels = new ArrayList<>();
-	private final List<float[]> previewPopups = new ArrayList<>();
-	private long nextPreviewPopup = 0;
 
 	private int mobs() {
 		LightHealthConfig c = LightHealthConfig.get();
@@ -380,9 +334,6 @@ public class LightHealthScreen extends Screen {
 			g.drawString(this.font, "Colours", colB, gradientLabelY, 0xFFAAAAAA, true);
 			g.drawString(this.font, "Absorption", colB, absorbLabelY, 0xFFAAAAAA, true);
 		}
-		if (tab == Tab.POPUPS) {
-			for (Object[] lb : labels) g.drawString(this.font, (String) lb[0], (int) lb[1], (int) lb[2], 0xFFAAAAAA, true);
-		}
 		if (tab == Tab.MOBS) {
 			if (pageLabel != null) g.drawString(this.font, pageLabel, pageLabelX, pageLabelY, 0xFFAAAAAA, true);
 			return;
@@ -426,7 +377,6 @@ public class LightHealthScreen extends Screen {
 		Component nameTag = Component.literal(PreviewPlayer.NAME);
 		if (c.enabled && l.numberInName != 0) nameTag = JoinedName.join(nameTag, l.numberInName < 0, health, max, absorb);
 		tag(g, nameTag, cx, anchorY - (float) l.nameTop * P, t, 0xFFFFFFFF, true, true);
-		if (tab == Tab.POPUPS) renderPreviewPopups(g, c, cx, feetY, P);
 
 		if (!c.enabled) return;
 		if (l.showNumber) {
@@ -444,36 +394,6 @@ public class LightHealthScreen extends Screen {
 		if (l.showHearts) {
 			HeartDrawer.drawPreview(g, c, cx + (float) l.heartsCentreX * P, anchorY - (float) l.heartsBottom * P,
 				health, max, absorb, t * c.scale);
-		}
-	}
-
-	/** Example popups coming off popper so the settings can be seen. */
-	private void renderPreviewPopups(GuiGraphics g, LightHealthConfig c, float cx, float feetY, float P) {
-		if (!c.enabled || !c.popups) return;
-		long now = System.currentTimeMillis();
-		if (now >= nextPreviewPopup) {
-			float off = (float) ((Math.random() - 0.5) * c.popupSpread);
-			boolean heal = c.popupHeal && Math.random() < 0.3;
-			previewPopups.add(new float[] { (float) (1 + Math.random() * 5), off, heal ? 1 : 0, now });
-			nextPreviewPopup = now + 450;
-		}
-		previewPopups.removeIf(p -> now - (long) p[3] > c.popupDuration * 1000);
-		for (float[] p : previewPopups) {
-			float[] a = DamagePopups.animate((long) p[3], c);
-			boolean heal = p[2] > 0;
-			int rgb = heal ? c.popupHealRgb() : c.popupRgb();
-			int alpha = Math.max(5, Math.round(a[2] * 255f));
-			net.minecraft.network.chat.MutableComponent text = Component.literal(DamagePopups.format(p[0], heal, c.popupDecimals));
-			if (c.popupBold) text = text.withStyle(net.minecraft.ChatFormatting.BOLD);
-			float sc = 0.025f * P * c.popupScale * a[3];
-			float y = feetY - (1.8f * c.popupHeight + a[1]) * P;
-			var pose = g.pose();
-			pose.pushMatrix();
-			pose.translate(cx + p[1] * P, y);
-			pose.scale(sc, sc);
-			int w = this.font.width(text);
-			g.drawString(this.font, text, -w / 2, -4, (alpha << 24) | rgb, c.popupShadow);
-			pose.popMatrix();
 		}
 	}
 

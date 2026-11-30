@@ -67,7 +67,6 @@ public abstract class LivingEntityRendererMixin {
 	private void lighthealth$submit(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
 		HealthHolder h = (HealthHolder) state;
 		LightHealthConfig cfg = LightHealthConfig.get();
-		lighthealth$popups(state, h, poseStack, collector, camera, cfg);
 		if (!h.lighthealth$show()) return;
 		boolean mob = h.lighthealth$mob();
 		boolean hearts = cfg.showHearts && (!mob || cfg.mobHearts);
@@ -152,33 +151,6 @@ public abstract class LivingEntityRendererMixin {
 			final Identifier texF = tex;
 			collector.order(order + 1).submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buf) ->
 				quad(buf, pose, x0, y0, zF, w, w / 9f, 0xFFFFFF));
-		}
-	}
-
-	/** Floating damage numbers coming off this entity. */
-	private static void lighthealth$popups(LivingEntityRenderState state, HealthHolder h, PoseStack poseStack,
-			SubmitNodeCollector collector, CameraRenderState camera, LightHealthConfig cfg) {
-		java.util.List<com.g.lighthealth.DamagePopups.Popup> list = com.g.lighthealth.DamagePopups.get(h.lighthealth$id());
-		if (list == null || list.isEmpty() || !cfg.enabled || !cfg.popups) return;
-		Font font = Minecraft.getInstance().font;
-		for (com.g.lighthealth.DamagePopups.Popup p : list) {
-			float[] a = com.g.lighthealth.DamagePopups.animate(p.start, cfg);
-			if (a[0] >= 1f || a[2] <= 0.02f) continue;
-			int rgb = p.heal ? cfg.popupHealRgb() : cfg.popupRgb();
-			int alpha = Math.max(5, Math.round(a[2] * 255f));
-			net.minecraft.network.chat.MutableComponent text = Component.literal(
-				com.g.lighthealth.DamagePopups.format(p.amount, p.heal, cfg.popupDecimals));
-			if (cfg.popupBold) text = text.withStyle(net.minecraft.ChatFormatting.BOLD);
-			float sc = 0.025f * cfg.popupScale * a[3];
-			poseStack.pushPose();
-			poseStack.translate(0.0, state.boundingBoxHeight * cfg.popupHeight + a[1], 0.0);
-			poseStack.mulPose(camera.orientation);
-			poseStack.translate(p.offsetX, 0.0, 0.0);
-			poseStack.scale(sc, -sc, sc);
-			float x = -font.width(text) / 2f;
-			collector.order(3).submitText(poseStack, x, -4.5f, text.getVisualOrderText(), cfg.popupShadow,
-				Font.DisplayMode.NORMAL, FULL_BRIGHT, (alpha << 24) | rgb, 0, 0);
-			poseStack.popPose();
 		}
 	}
 

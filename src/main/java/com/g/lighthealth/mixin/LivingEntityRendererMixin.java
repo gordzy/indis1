@@ -91,6 +91,12 @@ public abstract class LivingEntityRendererMixin {
 		double anchorY = hasName ? state.nameTagAttachment.y + 0.5
 			: state.boundingBoxHeight + 0.15 + (state.isInvisible ? 0.15 : 0.0);
 
+		if (com.g.lighthealth.CaptureOverlay.active()) {
+			// Drawn in the hidden overlay window instead, so recordings don't pick it up.
+			com.g.lighthealth.CaptureOverlay.collect(state, camera, l, cfg, health, max, absorb, text.getString(), anchorY);
+			return;
+		}
+
 		if (l.showNumber) {
 			float ns = cfg.numberScale;
 			poseStack.pushPose();

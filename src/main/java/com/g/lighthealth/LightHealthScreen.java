@@ -95,7 +95,9 @@ public class LightHealthScreen extends Screen {
 		toggle(colA, y, "Mod enabled", c.enabled, v -> c.enabled = v, "Turns everything on or off"); y += GAP;
 		toggle(colA, y, "Show hearts", c.showHearts, v -> c.showHearts = v, "Hearts above players and mobs"); y += GAP;
 		toggle(colA, y, "Show number", c.showNumber, v -> c.showNumber = v, "Health as a number, like a scoreboard below-name line"); y += GAP;
-		toggle(colA, y, "Show on mobs", c.showMobs, v -> c.showMobs = v, "Pick individual mobs in the Mobs tab");
+		toggle(colA, y, "Show on mobs", c.showMobs, v -> c.showMobs = v, "Pick individual mobs in the Mobs tab"); y += GAP;
+		toggle(colA, y, "Hide from recording", c.hideFromCapture, v -> { c.hideFromCapture = v; CaptureOverlay.resetFailure(); },
+			"You still see the indicators, but recordings and screenshares don't. Windows 10 2004+, windowed or borderless.");
 
 		y = top;
 		toggle(colB, y, "Invisible (armour/glow)", c.showInvisible, v -> c.showInvisible = v,
@@ -113,7 +115,7 @@ public class LightHealthScreen extends Screen {
 			LightHealthConfig.reset();
 			rebuildWidgets();
 		}).bounds(colA, this.height - 26, W, H).build());
-		return 4;
+		return 5;
 	}
 
 	private int hearts() {

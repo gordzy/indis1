@@ -24,6 +24,8 @@ public final class LightHealthConfig {
 	public boolean showHearts = true;
 	public boolean showNumber = false;
 	public boolean showInvisible = false;
+	/** Draw indicators in a window that recordings and screenshares can't see (Windows). */
+	public boolean hideFromCapture = true;
 	public boolean hideBelowName = false;
 	public boolean exactSelf = false;
 

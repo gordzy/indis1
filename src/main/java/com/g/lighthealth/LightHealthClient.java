@@ -60,6 +60,7 @@ public class LightHealthClient implements ClientModInitializer {
 		key("hud_edit", () -> Minecraft.getInstance().setScreen(new HudEditScreen(null)));
 		key("mobs", () -> flip("Mobs", c -> c.showMobs = !c.showMobs, c -> c.showMobs));
 		key("invisible", () -> flip("Invisible (armour/glow)", c -> c.showInvisible = !c.showInvisible, c -> c.showInvisible));
+		key("capture", () -> { flip("Hidden from recordings", c -> c.hideFromCapture = !c.hideFromCapture, c -> c.hideFromCapture); CaptureOverlay.resetFailure(); });
 		key("belowname", () -> flip("Hide below-name", c -> c.hideBelowName = !c.hideBelowName, c -> c.hideBelowName));
 		key("exact_others", () -> flip("Exact health (others)", c -> c.exactOthers = !c.exactOthers, c -> c.exactOthers));
 		key("exact_self", () -> flip("Exact health (own bar)", c -> c.exactSelf = !c.exactSelf, c -> c.exactSelf));
@@ -140,6 +141,7 @@ public class LightHealthClient implements ClientModInitializer {
 				.then(floatSetting("size", 0.1f, 1.5f, (c, v) -> c.scale = v))
 				.then(floatSetting("spacing", 0f, 1.5f, (c, v) -> c.spacing = v))
 				.then(boolSetting("invisible", (c, v) -> c.showInvisible = v))
+				.then(boolSetting("hidden", (c, v) -> { c.hideFromCapture = v; CaptureOverlay.resetFailure(); }))
 				.then(boolSetting("belowname", (c, v) -> c.hideBelowName = v))
 				.then(ClientCommandManager.literal("exact")
 					.then(boolSetting("others", (c, v) -> c.exactOthers = v))

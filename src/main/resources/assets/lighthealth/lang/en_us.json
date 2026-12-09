@@ -3,6 +3,7 @@
   "key.lighthealth.toggle": "Toggle whole mod",
   "key.lighthealth.menu": "Open settings menu",
   "key.lighthealth.mobs": "Toggle mobs",
+  "key.lighthealth.capture": "Toggle hidden from recordings",
   "key.lighthealth.invisible": "Toggle invisible (armour/glow)",
   "key.lighthealth.belowname": "Toggle hide below-name",
   "key.lighthealth.exact_others": "Toggle exact health (others)",

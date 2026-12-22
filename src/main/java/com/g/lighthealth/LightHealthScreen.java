@@ -109,11 +109,28 @@ public class LightHealthScreen extends Screen {
 			.tooltip(Tooltip.create(Component.literal("All unbound by default. Look under \"" + LightHealthClient.NAME + "\"")))
 			.bounds(colB, y, W, H).build());
 
+		y = top + GAP * 4;
+		addRenderableWidget(CycleButton.onOffBuilder(c.predictive)
+			.create(colA, y, W, H, Component.literal("Predictive health"), (b, v) -> {
+				c.predictive = v;
+				if (v) PredictiveHealth.reset();
+			}))
+			.setTooltip(Tooltip.create(Component.literal("Ignore the health the server sends for other players. When you turn it on or press "
+				+ "Reset, everyone loaded is assumed to have exactly your health, hunger, armour and effects; their health is then "
+				+ "worked out from your hits, fall/fire/other damage, eating and regen.")));
+		addRenderableWidget(Button.builder(Component.literal("Reset predictions"), b -> PredictiveHealth.reset())
+			.tooltip(Tooltip.create(Component.literal("Everyone loaded now matches your current health, hunger, armour and effects. "
+				+ "You can also bind a key for this.")))
+			.bounds(colB, y, W, H).build());
+		y += GAP;
+		toggle(colA, y, "Predict natural regen", c.predictRegen, v -> c.predictRegen = v,
+			"Include natural healing from hunger/saturation in the prediction. Turn off for servers with natural regen disabled.");
+
 		addRenderableWidget(Button.builder(Component.literal("Reset everything"), b -> {
 			LightHealthConfig.reset();
 			rebuildWidgets();
 		}).bounds(colA, this.height - 26, W, H).build());
-		return 4;
+		return 6;
 	}
 
 	private int hearts() {

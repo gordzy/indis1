@@ -61,6 +61,11 @@ public final class LightHealthConfig {
 	/** Extra gap between the name and a number beside it, in name-tag pixels (helps clear client icons). */
 	public float nameGap = 2f;
 
+	/** Predictive health: work out other players' health ourselves instead of trusting the server. */
+	public boolean predictive = false;
+	/** Include natural regeneration (hunger/saturation) in the prediction. */
+	public boolean predictRegen = true;
+
 	// On-screen number
 	public enum HudMode {
 		OFF("Off"), SELF("You"), TARGET("Last hit"), BOTH("You + last hit");

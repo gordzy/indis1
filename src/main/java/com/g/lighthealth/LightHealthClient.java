@@ -57,6 +57,17 @@ public class LightHealthClient implements ClientModInitializer {
 			LightHealthConfig.save();
 			bar("On-screen number: " + c.hudMode.label.toLowerCase());
 		});
+		key("predict_toggle", () -> {
+			LightHealthConfig c = LightHealthConfig.get();
+			c.predictive = !c.predictive;
+			LightHealthConfig.save();
+			if (c.predictive) PredictiveHealth.reset();
+			bar("Predictive health: " + (c.predictive ? "on (everyone reset to your health)" : "off"));
+		});
+		key("predict_reset", () -> {
+			PredictiveHealth.reset();
+			bar("Predictions reset: everyone loaded now matches your health, hunger and armour");
+		});
 		key("hud_edit", () -> Minecraft.getInstance().setScreen(new HudEditScreen(null)));
 		key("mobs", () -> flip("Mobs", c -> c.showMobs = !c.showMobs, c -> c.showMobs));
 		key("invisible", () -> flip("Invisible (armour/glow)", c -> c.showInvisible = !c.showInvisible, c -> c.showInvisible));
@@ -70,11 +81,12 @@ public class LightHealthClient implements ClientModInitializer {
 
 		net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, delta) -> HudNumber.render(g));
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (level.isClientSide() && entity instanceof LivingEntity le) HudNumber.onHit(le);
+			if (level.isClientSide() && entity instanceof LivingEntity le) { PredictiveHealth.onAttack(player, le); HudNumber.onHit(le); }
 			return net.minecraft.world.InteractionResult.PASS;
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			PredictiveHealth.tick(client);
 			for (int i = 0; i < KEYS.size(); i++) {
 				while (KEYS.get(i).consumeClick()) KEY_ACTIONS.get(i).run();
 			}
@@ -123,6 +135,11 @@ public class LightHealthClient implements ClientModInitializer {
 						say(ctx, "Number " + (LightHealthConfig.get().showNumber ? "on" : "off"));
 						return 1;
 					})))
+				.then(ClientCommandManager.literal("predict")
+					.then(ClientCommandManager.literal("on").executes(ctx -> { LightHealthConfig.get().predictive = true; LightHealthConfig.save(); PredictiveHealth.reset(); say(ctx, "Predictive health on - everyone loaded now matches you"); return 1; }))
+					.then(ClientCommandManager.literal("off").executes(ctx -> { LightHealthConfig.get().predictive = false; LightHealthConfig.save(); say(ctx, "Predictive health off"); return 1; }))
+					.then(ClientCommandManager.literal("reset").executes(ctx -> { PredictiveHealth.reset(); say(ctx, "Predictions reset - everyone loaded now matches you"); return 1; }))
+					.then(boolSetting("regen", (c, v) -> c.predictRegen = v)))
 				.then(ClientCommandManager.literal("hud")
 					.then(ClientCommandManager.literal("edit").executes(ctx -> { openHudEditNextTick = true; return 1; }))
 					.then(ClientCommandManager.literal("off").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.OFF)))

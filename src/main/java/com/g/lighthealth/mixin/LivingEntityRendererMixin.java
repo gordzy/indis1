@@ -51,7 +51,10 @@ public abstract class LivingEntityRendererMixin {
 			// Fully invisible: never. Invisible but glowing or wearing armour: only with invisible = true.
 			show = cfg.showInvisible && (entity.isCurrentlyGlowing() || lighthealth$wearsArmor(entity));
 		}
-		((HealthHolder) state).lighthealth$set(entity.getHealth(), entity.getMaxHealth(), entity.getAbsorptionAmount(), show,
+		((HealthHolder) state).lighthealth$set(
+			com.g.lighthealth.PredictiveHealth.health(entity, entity.getHealth()),
+			com.g.lighthealth.PredictiveHealth.max(entity, entity.getMaxHealth()),
+			com.g.lighthealth.PredictiveHealth.absorption(entity, entity.getAbsorptionAmount()), show,
 			entity instanceof Mob);
 		((HealthHolder) state).lighthealth$setId(entity.getId());
 	}

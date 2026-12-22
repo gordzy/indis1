@@ -33,29 +33,3 @@ jobs:
           cd /tmp/dist && B=dist; [ "${GITHUB_REF_NAME}" != "main" ] && B="dist-${GITHUB_REF_NAME}"; git init -q -b "$B" && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "$B"
-      - name: diag
-        if: always()
-        shell: bash {0}
-        run: |
-          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name "minecraft-merged-1.21.11*.jar" | grep -v sources | head -1)
-          jp() { echo "=== $1"; javap -p -cp "$J" "$1" | grep -iE "$2" | head -40; }
-          jp net.minecraft.world.entity.LivingEntity "handleDamageEvent|getAbsorption|isUsingItem|getUseItem|getTicksUsingItem|getUseItemRemainingTicks|getArmorValue|hasEffect|getEffect\("
-          jp net.minecraft.world.entity.Entity "handleDamageEvent|fallDistance|onGround\(|isSprinting"
-          jp net.minecraft.world.entity.player.Player "getAttackStrengthScale|getFoodData|canCriticalAttack|isSprinting"
-          jp net.minecraft.world.food.FoodData "public|tick|getSaturation|getFoodLevel|getExhaustion"
-          jp net.minecraft.world.food.FoodProperties "public"
-          jp net.minecraft.world.damagesource.DamageSource "public"
-          jp net.minecraft.world.damagesource.CombatRules "public"
-          jp net.minecraft.tags.DamageTypeTags "IS_FALL|IS_FIRE|IS_PROJECTILE|IS_EXPLOSION|BYPASSES_ARMOR|BYPASSES_RESISTANCE|BYPASSES_ENCHANTMENTS|BYPASSES_EFFECTS|IS_PLAYER_ATTACK|NO_ANGER|BYPASSES_INVULN|IS_LIGHTNING|WITCH|DROWN|IS_FREEZING"
-          jp net.minecraft.world.damagesource.DamageTypes "PLAYER_ATTACK|ARROW|TRIDENT|LAVA|IN_FIRE|ON_FIRE|FALL|MAGIC|WITHER|CACTUS|EXPLOSION|MOB_ATTACK|STARVE|DROWN|THORNS|SWEET_BERRY|HOT_FLOOR|FREEZE|MACE|INDIRECT_MAGIC|GENERIC|PLAYER_EXPLOSION|CAMPFIRE"
-          jp net.minecraft.world.item.enchantment.EnchantmentHelper "getItemEnchantmentLevel|getEnchantmentLevel"
-          jp net.minecraft.world.item.enchantment.Enchantments "SHARPNESS|PROTECTION|FIRE_PROT|BLAST|PROJECTILE|FEATHER|POWER|BREACH|DENSITY"
-          jp net.minecraft.world.effect.MobEffects "REGENERATION|RESISTANCE|ABSORPTION|FIRE_RESISTANCE|INSTANT_HEALTH|STRENGTH|WEAKNESS|POISON|WITHER"
-          jp net.minecraft.world.entity.ai.attributes.Attributes "ARMOR|ATTACK_DAMAGE|MAX_HEALTH|MAX_ABSORPTION"
-          jp net.minecraft.core.component.DataComponents "FOOD|CONSUMABLE|POTION_CONTENTS|ENCHANTMENTS"
-          jp net.minecraft.world.item.ItemStack "getUseDuration|is\(|getEnchantments"
-          jp net.minecraft.world.item.alchemy.PotionContents "getAllEffects|potion|customEffects"
-          jp net.minecraft.world.effect.MobEffectInstance "public"
-          jp net.minecraft.world.item.component.Consumable "public"
-          jp net.minecraft.world.entity.projectile.arrow.AbstractArrow "getBaseDamage|isCritArrow"
-          echo; unzip -l "$J" | grep -oE "net/minecraft/world/entity/projectile/[A-Za-z/]*AbstractArrow\.class"

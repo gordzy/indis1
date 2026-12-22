@@ -25,6 +25,11 @@ public final class HudNumber {
 	public static void render(GuiGraphics g) {
 		LightHealthConfig c = LightHealthConfig.get();
 		Minecraft mc = Minecraft.getInstance();
+		// Predictive health: warn while the last player you hit is unloaded.
+		if (PredictiveHealth.active() && PredictiveHealth.targetUnloaded && mc.player != null && !mc.options.hideGui) {
+			String w = "\u26A0 " + PredictiveHealth.lastTargetName() + " unloaded - prediction may be off";
+			g.drawCenteredString(mc.font, w, g.guiWidth() / 2, 4, 0xFFFFD60A);
+		}
 		if (!c.enabled || c.hudMode == LightHealthConfig.HudMode.OFF || mc.player == null || mc.options.hideGui) return;
 		LivingEntity target = target();
 		String self = null, other = null;
@@ -34,8 +39,10 @@ public final class HudNumber {
 			selfCol = c.numberColor(mc.player.getHealth(), mc.player.getMaxHealth(), mc.player.getAbsorptionAmount());
 		}
 		if ((c.hudMode == LightHealthConfig.HudMode.TARGET || c.hudMode == LightHealthConfig.HudMode.BOTH) && target != null) {
-			other = LightHealthConfig.format(target.getHealth(), target.getAbsorptionAmount());
-			otherCol = c.numberColor(target.getHealth(), target.getMaxHealth(), target.getAbsorptionAmount());
+			float th = PredictiveHealth.health(target, target.getHealth());
+			float ta = PredictiveHealth.absorption(target, target.getAbsorptionAmount());
+			other = LightHealthConfig.format(th, ta);
+			otherCol = c.numberColor(th, PredictiveHealth.max(target, target.getMaxHealth()), ta);
 		}
 		if (self == null && other == null) return;
 		int x = Math.round(c.hudX * g.guiWidth());

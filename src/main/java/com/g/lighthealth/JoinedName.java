@@ -29,7 +29,8 @@ public final class JoinedName {
 		boolean hearts = c.showHearts && (!mob || c.mobHearts);
 		LightHealthConfig.NumberPos pos = c.effectiveNumberPos(hearts);
 		if (!pos.besideName()) return name;
-		return join(name, pos.left(), le.getHealth(), le.getMaxHealth(), le.getAbsorptionAmount());
+		return join(name, pos.left(), PredictiveHealth.health(le, le.getHealth()), PredictiveHealth.max(le, le.getMaxHealth()),
+			PredictiveHealth.absorption(le, le.getAbsorptionAmount()));
 	}
 
 	public static Component join(Component name, boolean left, float health, float max, float absorb) {

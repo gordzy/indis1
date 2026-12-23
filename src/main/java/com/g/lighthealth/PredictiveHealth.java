@@ -265,7 +265,14 @@ public final class PredictiveHealth {
 	private static float projectile(Entity direct) {
 		if (!(direct instanceof AbstractArrow arrow)) return 0f;
 		double speed = arrow.getDeltaMovement().length();
-		float dmg = (float) Math.ceil(Math.max(0, Math.min(speed * arrow.getBaseDamage(), Integer.MAX_VALUE)));
+		// Base arrow damage is 2, plus Power from your bow (the server doesn't send the arrow's own value).
+		double base = 2.0;
+		Player me = Minecraft.getInstance().player;
+		if (me != null) {
+			int power = Math.max(level(me.getMainHandItem(), Enchantments.POWER), level(me.getOffhandItem(), Enchantments.POWER));
+			if (power > 0) base += 0.5 * power + 0.5;
+		}
+		float dmg = (float) Math.ceil(Math.max(0, Math.min(speed * base, Integer.MAX_VALUE)));
 		if (arrow.isCritArrow()) dmg += dmg / 4f + 1f; // average of the random crit bonus
 		return dmg;
 	}

@@ -33,10 +33,3 @@ jobs:
           cd /tmp/dist && B=dist; [ "${GITHUB_REF_NAME}" != "main" ] && B="dist-${GITHUB_REF_NAME}"; git init -q -b "$B" && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "jar ${GITHUB_SHA}" \
             && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" "$B"
-      - name: diag
-        if: always()
-        shell: bash {0}
-        run: |
-          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name "minecraft-merged-1.21.11*.jar" | grep -v sources | head -1)
-          javap -p -cp "$J" net.minecraft.world.entity.LivingEntity | grep handleDamageEvent
-          unzip -l "$J" | grep -oE "net/minecraft/world/entity/projectile/[a-z/]*AbstractArrow.class"

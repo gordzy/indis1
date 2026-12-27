@@ -26,7 +26,7 @@ public final class HudNumber {
 		LightHealthConfig c = LightHealthConfig.get();
 		Minecraft mc = Minecraft.getInstance();
 		// Predictive health: warn while the last player you hit is unloaded.
-		if (PredictiveHealth.active() && PredictiveHealth.targetUnloaded && mc.player != null && !mc.options.hideGui) {
+		if (PredictiveHealth.active() && PredictiveHealth.targetUnloaded && c.predictWarn && mc.player != null && !mc.options.hideGui) {
 			String w = "\u26A0 " + PredictiveHealth.lastTargetName() + " unloaded - prediction may be off";
 			g.drawCenteredString(mc.font, w, g.guiWidth() / 2, 4, 0xFFFFD60A);
 		}

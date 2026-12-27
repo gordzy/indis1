@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 
 /** Settings menu opened with /indicator. Centred menu, live preview of "popper" underneath. */
 public class LightHealthScreen extends Screen {
-	private enum Tab { GENERAL("General"), HEARTS("Hearts"), NUMBER("Number"), MOBS("Mobs");
+	private enum Tab { GENERAL("General"), HEARTS("Hearts"), NUMBER("Number"), PREDICT("Predict"), MOBS("Mobs");
 		final String label; Tab(String l) { label = l; } }
 
 	private static Tab tab = Tab.GENERAL;
@@ -59,7 +59,7 @@ public class LightHealthScreen extends Screen {
 		colB = colA + W + 6;
 		top = 44;
 
-		int tabW = (contentW - 3 * 4) / 4;
+		int tabW = (contentW - 4 * 4) / 5;
 		for (int i = 0; i < Tab.values().length; i++) {
 			Tab t = Tab.values()[i];
 			Button b = Button.builder(Component.literal(t.label), x -> { tab = t; rebuildWidgets(); })
@@ -72,11 +72,12 @@ public class LightHealthScreen extends Screen {
 			case GENERAL -> general();
 			case HEARTS -> hearts();
 			case NUMBER -> number();
+			case PREDICT -> predict();
 			case MOBS -> mobs();
 		};
 		menuBottom = top + rows * GAP;
 
-		if (tab != Tab.MOBS) {
+		if (tab != Tab.MOBS && tab != Tab.PREDICT) {
 			Slider test = new Slider(colA, menuBottom + 2, W * 2 + 6, H, "Test health", 0, 24, 0.05, testHealth,
 				v -> testHealth = v, true);
 			test.setTooltip(Tooltip.create(Component.literal("Preview a health value. Above 20 is absorption.")));
@@ -109,31 +110,11 @@ public class LightHealthScreen extends Screen {
 			.tooltip(Tooltip.create(Component.literal("All unbound by default. Look under \"" + LightHealthClient.NAME + "\"")))
 			.bounds(colB, y, W, H).build());
 
-		y = top + GAP * 4;
-		addRenderableWidget(CycleButton.onOffBuilder(c.predictive)
-			.create(colA, y, W, H, Component.literal("Predictive health"), (b, v) -> {
-				c.predictive = v;
-				if (v) PredictiveHealth.reset();
-			}))
-			.setTooltip(Tooltip.create(Component.literal("Ignore the health the server sends for other players. When you turn it on or press "
-				+ "Reset, everyone loaded is assumed to have exactly your health, hunger, armour and effects; their health is then "
-				+ "worked out from your hits, fall/fire/other damage, eating and regen.")));
-		addRenderableWidget(Button.builder(Component.literal("Reset predictions"), b -> PredictiveHealth.reset())
-			.tooltip(Tooltip.create(Component.literal("Everyone loaded now matches your current health, hunger, armour and effects. "
-				+ "You can also bind a key for this.")))
-			.bounds(colB, y, W, H).build());
-		y += GAP;
-		toggle(colA, y, "Predict natural regen", c.predictRegen, v -> c.predictRegen = v,
-			"Include natural healing from hunger/saturation in the prediction. Turn off for servers with natural regen disabled.");
-		toggle(colB, y, "Dual bar (testing)", c.predictDual, v -> c.predictDual = v,
-			"With predictive health on: the normal indicator shows the server's real health, and the predicted hearts "
-			+ "(with a ~number) show above it, so you can compare them live.");
-
 		addRenderableWidget(Button.builder(Component.literal("Reset everything"), b -> {
 			LightHealthConfig.reset();
 			rebuildWidgets();
 		}).bounds(colA, this.height - 26, W, H).build());
-		return 6;
+		return 4;
 	}
 
 	private int hearts() {
@@ -251,6 +232,80 @@ public class LightHealthScreen extends Screen {
 	}
 
 
+	private int predict() {
+		LightHealthConfig c = LightHealthConfig.get();
+		int y = top;
+		addRenderableWidget(CycleButton.onOffBuilder(c.predictive)
+			.create(colA, y, W * 2 + 6, H, Component.literal("Predictive health"), (b, v) -> {
+				c.predictive = v;
+				if (v) PredictiveHealth.reset();
+				rebuildWidgets();
+			}))
+			.setTooltip(Tooltip.create(Component.literal("Ignore the health the server sends for other players and work it out "
+				+ "yourself. Turning it on assumes everyone loaded has exactly your health, hunger, armour and effects.")));
+		y += GAP;
+		Button reset = Button.builder(Component.literal("Reset everyone to my stats"), b -> { PredictiveHealth.reset(); rebuildWidgets(); })
+			.tooltip(Tooltip.create(Component.literal("Do this at the start of a fight: everyone loaded now matches your current "
+				+ "health, hunger, armour and effects. You can bind a key for it.")))
+			.bounds(colA, y, W * 2 + 6, H).build();
+		reset.active = c.predictive;
+		addRenderableWidget(reset);
+		y += GAP;
+		CycleButton<Boolean> regen = CycleButton.onOffBuilder(c.predictRegen)
+			.create(colA, y, W, H, Component.literal("Natural regen"), (b, v) -> c.predictRegen = v);
+		regen.setTooltip(Tooltip.create(Component.literal("Count healing from a full hunger bar. Turn off on servers with natural regen disabled.")));
+		regen.active = c.predictive;
+		addRenderableWidget(regen);
+		CycleButton<Boolean> dual = CycleButton.onOffBuilder(c.predictDual)
+			.create(colB, y, W, H, Component.literal("Compare (dual bar)"), (b, v) -> c.predictDual = v);
+		dual.setTooltip(Tooltip.create(Component.literal("For testing: the normal indicator shows the server's real health, and the "
+			+ "predicted hearts (with a ~number) show above it.")));
+		dual.active = c.predictive;
+		addRenderableWidget(dual);
+		y += GAP;
+		CycleButton<Boolean> warn = CycleButton.onOffBuilder(c.predictWarn)
+			.create(colA, y, W, H, Component.literal("Unload warning"), (b, v) -> c.predictWarn = v);
+		warn.setTooltip(Tooltip.create(Component.literal("Warn at the top of the screen when the last player you hit unloads "
+			+ "(their prediction can't see damage while they're gone).")));
+		warn.active = c.predictive;
+		addRenderableWidget(warn);
+		addRenderableWidget(Button.builder(Component.literal("Key binds..."),
+			b -> this.minecraft.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
+			.tooltip(Tooltip.create(Component.literal("Bind keys for: toggle predictive health, reset, and dual bar")))
+			.bounds(colB, y, W, H).build());
+		statusTop = y + GAP + 6;
+
+		resetButton(() -> {
+			LightHealthConfig d = new LightHealthConfig();
+			c.predictRegen = d.predictRegen; c.predictDual = d.predictDual; c.predictWarn = d.predictWarn;
+		});
+		return 4;
+	}
+
+	private int statusTop;
+
+	/** Live status and a short explanation under the Predict tab's buttons. */
+	private void renderPredictStatus(GuiGraphics g) {
+		LightHealthConfig c = LightHealthConfig.get();
+		int x = colA, y = statusTop, lh = 11;
+		if (!c.predictive) {
+			g.drawString(this.font, "Off - indicators show the health the server sends.", x, y, 0xFFAAAAAA, true); y += lh * 2;
+		} else {
+			long secs = PredictiveHealth.secondsSinceReset();
+			String when = secs < 0 ? "never" : secs < 60 ? secs + "s ago" : (secs / 60) + "m ago";
+			g.drawString(this.font, "\u25CF On - predicting " + PredictiveHealth.trackedCount() + " player(s), last reset " + when,
+				x, y, 0xFF55FF55, true); y += lh;
+			String t = PredictiveHealth.templateSummary();
+			if (t != null) { g.drawString(this.font, "Everyone assumed: " + t, x, y, 0xFFFFFFFF, true); y += lh; }
+			String lt = PredictiveHealth.lastTargetSummary();
+			g.drawString(this.font, "Last hit: " + (lt != null ? lt : "nobody yet"), x, y,
+				PredictiveHealth.targetUnloaded ? 0xFFFFD60A : 0xFFFFFFFF, true); y += lh * 2;
+		}
+		g.drawString(this.font, "Counts: your hits and arrows, fall, fire, lava, cactus,", x, y, 0xFF888888, true); y += lh;
+		g.drawString(this.font, "drowning, freezing, poison/wither, eating, potions, regen.", x, y, 0xFF888888, true); y += lh;
+		g.drawString(this.font, "Not counted: other players' hits, mobs, explosions.", x, y, 0xFF888888, true);
+	}
+
 	private int mobs() {
 		LightHealthConfig c = LightHealthConfig.get();
 		int bw = (W * 2 + 6 - 8) / 3;
@@ -353,6 +408,10 @@ public class LightHealthScreen extends Screen {
 		if (tab == Tab.NUMBER) {
 			g.drawString(this.font, "Colours", colB, gradientLabelY, 0xFFAAAAAA, true);
 			g.drawString(this.font, "Absorption", colB, absorbLabelY, 0xFFAAAAAA, true);
+		}
+		if (tab == Tab.PREDICT) {
+			renderPredictStatus(g);
+			return;
 		}
 		if (tab == Tab.MOBS) {
 			if (pageLabel != null) g.drawString(this.font, pageLabel, pageLabelX, pageLabelY, 0xFFAAAAAA, true);

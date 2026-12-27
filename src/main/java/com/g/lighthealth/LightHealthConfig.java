@@ -67,6 +67,8 @@ public final class LightHealthConfig {
 	public boolean predictRegen = true;
 	/** Testing: show the server's real health normally and the predicted bar above it. */
 	public boolean predictDual = false;
+	/** Warn when the last player you hit unloads. */
+	public boolean predictWarn = true;
 
 	// On-screen number
 	public enum HudMode {

@@ -83,6 +83,33 @@ public final class PredictiveHealth {
 
 	public static String lastTargetName() { return lastTargetName; }
 
+	private static long lastResetMillis;
+
+	/** For the menu: how many players are being predicted. */
+	public static int trackedCount() { return STATES.size(); }
+
+	/** For the menu: seconds since the last reset, or -1 if never. */
+	public static long secondsSinceReset() { return lastResetMillis == 0 ? -1 : (System.currentTimeMillis() - lastResetMillis) / 1000; }
+
+	/** For the menu: the stats everyone was copied from, e.g. "20.0 HP, 20 food, 15 armour, Prot 16". */
+	public static String templateSummary() {
+		State t = template;
+		if (t == null) return null;
+		int prot = t.epfAll;
+		String s = String.format("%.1f HP", t.health) + (t.absorption > 0 ? String.format(" +%.1f", t.absorption) : "")
+			+ ", " + t.food + " food, " + Math.round(t.armor) + " armour";
+		if (prot > 0) s += ", Prot " + prot;
+		return s;
+	}
+
+	/** For the menu: the last player you hit and their predicted health. */
+	public static String lastTargetSummary() {
+		if (lastTarget == null) return null;
+		State s = STATES.get(lastTarget);
+		String hp = s == null ? "?" : LightHealthConfig.format(s.health, s.absorption);
+		return lastTargetName + ": ~" + hp + (targetUnloaded ? " (unloaded)" : "");
+	}
+
 	public static boolean active() {
 		LightHealthConfig c = LightHealthConfig.get();
 		return c.enabled && c.predictive;
@@ -103,6 +130,7 @@ public final class PredictiveHealth {
 		}
 		targetUnloaded = false;
 		warnedUnloaded = false;
+		lastResetMillis = System.currentTimeMillis();
 	}
 
 	private static State snapshot(Player me) {
@@ -362,7 +390,7 @@ public final class PredictiveHealth {
 		if (lastTarget != null) {
 			boolean present = loaded.containsKey(lastTarget);
 			targetUnloaded = !present;
-			if (!present && !warnedUnloaded) {
+			if (!present && !warnedUnloaded && c.predictWarn) {
 				warnedUnloaded = true;
 				mc.player.displayClientMessage(Component.literal("\u26A0 " + lastTargetName
 					+ " unloaded - their predicted health can't see damage until they're back"), true);

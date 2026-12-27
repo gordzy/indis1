@@ -57,6 +57,7 @@ public abstract class LivingEntityRendererMixin {
 			com.g.lighthealth.PredictiveHealth.absorption(entity, entity.getAbsorptionAmount()), show,
 			entity instanceof Mob);
 		((HealthHolder) state).lighthealth$setId(entity.getId());
+		((HealthHolder) state).lighthealth$setReal(entity.getHealth(), entity.getMaxHealth(), entity.getAbsorptionAmount());
 	}
 
 	private static boolean lighthealth$wearsArmor(LivingEntity entity) {
@@ -79,6 +80,13 @@ public abstract class LivingEntityRendererMixin {
 		float health = h.lighthealth$health();
 		float max = Math.max(1f, h.lighthealth$maxHealth());
 		float absorb = HeartMath.absorb(h.lighthealth$absorption());
+		// Dual bar (testing): the normal indicator shows the server's real health, with the prediction above it.
+		boolean dual = cfg.predictDual && com.g.lighthealth.PredictiveHealth.active() && !mob;
+		float pHealth = health, pMax = max, pAbsorb = absorb;
+		if (dual) {
+			float[] r = h.lighthealth$real();
+			health = r[0]; max = Math.max(1f, r[1]); absorb = HeartMath.absorb(r[2]);
+		}
 
 		boolean hasName = state.nameTag != null && state.nameTagAttachment != null;
 		boolean hasScore = hasName && state instanceof AvatarRenderState avatar && avatar.scoreText != null;
@@ -103,6 +111,17 @@ public abstract class LivingEntityRendererMixin {
 			float x = (float) (l.numberLeft / (0.025 * ns));
 			lighthealth$number(state, poseStack, collector, cfg, text, x, health, max, absorb);
 			poseStack.popPose();
+		}
+
+		if (dual) {
+			// Predicted hearts (with a ~number) sit just above everything else.
+			double topOfStack = Math.max(l.nameTop, l.showNumber ? l.numberTop : 0);
+			if (l.showHearts) {
+				int rows = Math.max(1, (total + cfg.heartsPerRow - 1) / cfg.heartsPerRow);
+				topOfStack = Math.max(topOfStack, l.heartsBottom + rows * 10 * 0.025 * cfg.scale);
+			}
+			double predBottom = (hasName || topOfStack > 0 ? topOfStack + 0.08 : 0) + (l.showHearts ? 0 : cfg.height);
+			lighthealth$predicted(poseStack, collector, camera, cfg, state, anchorY + predBottom, pHealth, pMax, pAbsorb);
 		}
 
 		if (l.showHearts) {
@@ -155,6 +174,26 @@ public abstract class LivingEntityRendererMixin {
 			collector.order(order + 1).submitCustomGeometry(poseStack, RenderTypes.text(texF), (pose, buf) ->
 				quad(buf, pose, x0, y0, zF, w, w / 9f, 0xFFFFFF));
 		}
+	}
+
+	/** The predicted hearts row for dual-bar mode, with "~12.50" to its right. */
+	private static void lighthealth$predicted(PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera,
+			LightHealthConfig cfg, LivingEntityRenderState state, double y, float health, float max, float absorb) {
+		int total = HeartMath.slots(max, absorb);
+		int perRow = Math.min(total, cfg.heartsPerRow);
+		float widthPx = (perRow - 1) * 8f * cfg.spacing + 9;
+		poseStack.pushPose();
+		poseStack.translate(0.0, y, 0.0);
+		poseStack.mulPose(camera.orientation);
+		float s = 0.025f * cfg.scale;
+		poseStack.scale(s, -s, s);
+		lighthealth$hearts(poseStack, collector, cfg, health, max, absorb);
+		Font font = Minecraft.getInstance().font;
+		Component txt = Component.literal("~" + LightHealthConfig.format(health, absorb));
+		int rgb = cfg.numberColor(health, max, absorb);
+		collector.order(1).submitText(poseStack, widthPx / 2f + 3f, -9f, txt.getVisualOrderText(), true,
+			Font.DisplayMode.NORMAL, FULL_BRIGHT, 0xFF000000 | rgb, 0, 0);
+		poseStack.popPose();
 	}
 
 	/** Drawn the same way vanilla draws name tags: faint through walls, solid when visible, faint only when crouching. */

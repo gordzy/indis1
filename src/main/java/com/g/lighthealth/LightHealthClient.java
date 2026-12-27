@@ -64,6 +64,7 @@ public class LightHealthClient implements ClientModInitializer {
 			if (c.predictive) PredictiveHealth.reset();
 			bar("Predictive health: " + (c.predictive ? "on (everyone reset to your health)" : "off"));
 		});
+		key("predict_dual", () -> flip("Dual bar", c -> c.predictDual = !c.predictDual, c -> c.predictDual));
 		key("predict_reset", () -> {
 			PredictiveHealth.reset();
 			bar("Predictions reset: everyone loaded now matches your health, hunger and armour");
@@ -139,7 +140,8 @@ public class LightHealthClient implements ClientModInitializer {
 					.then(ClientCommandManager.literal("on").executes(ctx -> { LightHealthConfig.get().predictive = true; LightHealthConfig.save(); PredictiveHealth.reset(); say(ctx, "Predictive health on - everyone loaded now matches you"); return 1; }))
 					.then(ClientCommandManager.literal("off").executes(ctx -> { LightHealthConfig.get().predictive = false; LightHealthConfig.save(); say(ctx, "Predictive health off"); return 1; }))
 					.then(ClientCommandManager.literal("reset").executes(ctx -> { PredictiveHealth.reset(); say(ctx, "Predictions reset - everyone loaded now matches you"); return 1; }))
-					.then(boolSetting("regen", (c, v) -> c.predictRegen = v)))
+					.then(boolSetting("regen", (c, v) -> c.predictRegen = v))
+					.then(boolSetting("dual", (c, v) -> c.predictDual = v)))
 				.then(ClientCommandManager.literal("hud")
 					.then(ClientCommandManager.literal("edit").executes(ctx -> { openHudEditNextTick = true; return 1; }))
 					.then(ClientCommandManager.literal("off").executes(ctx -> hud(ctx, LightHealthConfig.HudMode.OFF)))

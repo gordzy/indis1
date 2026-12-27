@@ -65,6 +65,8 @@ public final class LightHealthConfig {
 	public boolean predictive = false;
 	/** Include natural regeneration (hunger/saturation) in the prediction. */
 	public boolean predictRegen = true;
+	/** Testing: show the server's real health normally and the predicted bar above it. */
+	public boolean predictDual = false;
 
 	// On-screen number
 	public enum HudMode {

@@ -125,6 +125,9 @@ public class LightHealthScreen extends Screen {
 		y += GAP;
 		toggle(colA, y, "Predict natural regen", c.predictRegen, v -> c.predictRegen = v,
 			"Include natural healing from hunger/saturation in the prediction. Turn off for servers with natural regen disabled.");
+		toggle(colB, y, "Dual bar (testing)", c.predictDual, v -> c.predictDual = v,
+			"With predictive health on: the normal indicator shows the server's real health, and the predicted hearts "
+			+ "(with a ~number) show above it, so you can compare them live.");
 
 		addRenderableWidget(Button.builder(Component.literal("Reset everything"), b -> {
 			LightHealthConfig.reset();

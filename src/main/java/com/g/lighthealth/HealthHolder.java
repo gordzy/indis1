@@ -19,5 +19,10 @@ public interface HealthHolder {
 
 	void lighthealth$setId(int id);
 
+	/** The server's own values, for dual-bar testing. */
+	void lighthealth$setReal(float health, float max, float absorption);
+
+	float[] lighthealth$real();
+
 	int lighthealth$id();
 }
